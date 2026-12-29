@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171c">
+<title>Live Chat</title>
+<link rel="stylesheet" href="/assets/badges.css">
+<link rel="stylesheet" href="/assets/feed.css">
+<link rel="stylesheet" href="/assets/mobile.css">
+</head>
+<body>
+<header>
+  <div id="sources"><p class="idle">Menyambungkan…</p></div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Saring">
+      <button data-filter="all" class="on">Semua</button>
+      <button data-filter="chat">Komentar</button>
+      <button data-filter="gift">Gift</button>
+    </div>
+    <div class="zoom" role="group" aria-label="Ukuran teks">
+      <button data-size="-1" aria-label="Perkecil teks">A−</button>
+      <button data-size="1" aria-label="Perbesar teks">A+</button>
+    </div>
+  </div>
+</header>
+<p id="down" hidden>Terputus dari komputer. Menyambung lagi…</p>
+<main id="scroll">
+  <div id="feed"></div>
+  <p id="empty">Belum ada komentar.</p>
+</main>
+<button id="jump" hidden></button>
+<script type="module" src="/assets/mobile.js"></script>
+</body>
+</html>

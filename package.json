@@ -12,7 +12,9 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit",
     "dist": "electron-vite build && electron-builder --win nsis --x64",
-    "dist:portable": "electron-vite build && electron-builder --win portable --x64"
+    "dist:portable": "electron-vite build && electron-builder --win portable --x64",
+    "docs:sync": "node -e \"for (const f of ['feed.js','feed.css','badges.css']) fs.copyFileSync('src/web/'+f, 'docs/overlay/'+f)\"",
+    "test": "node --test tests/tiktok.test.mjs tests/web.test.mjs"
   },
   "dependencies": {
     "tiktok-live-connector": "^2.0.0",
@@ -25,6 +27,7 @@
     "electron-builder": "^25.1.0",
     "electron-vite": "^2.3.0",
     "preact": "^10.24.0",
+    "qrcode-generator": "^2.0.4",
     "typescript": "^5.6.0",
     "vite": "^5.4.0"
   }

@@ -1,0 +1,17 @@
+import type { FeedRow, PaidInfo, Platform } from '../shared/types'
+import type { ObsConfig } from '../shared/obs'
+
+export const TIKTOK_PATH: string
+export const YOUTUBE_PATH: string
+export function hueOf(key: string): number
+export function levelTier(n: number): number
+export function teamTier(n: number): number
+export function paidLabel(p: PaidInfo): string
+
+export interface Feed {
+  add(rows: FeedRow[], animate?: boolean): number
+  clear(platform?: Platform): void
+  setConfig(cfg: ObsConfig): void
+  destroy(): void
+}
+export function createFeed(root: HTMLElement, cfg: ObsConfig, fit?: boolean): Feed

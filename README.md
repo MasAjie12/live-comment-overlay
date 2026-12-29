@@ -20,9 +20,11 @@ untuk TikTok dan [`youtubei.js`](https://github.com/LuanRT/YouTube.js) untuk You
   notifikasi bergabung di bagian bawah.
 - YouTube: Super Chat, Super Sticker, dan member baru tampil sebagai baris berwarna dengan nominalnya.
 - **Overlay untuk OBS:** komentar, gift, follow, dan share bisa ditampilkan ke penonton lewat Browser Source dengan latar
-  transparan (lihat bagian *Overlay untuk OBS*).
+  transparan. Gaya bubble, animasi, dan posisinya diatur dari aplikasi (lihat bagian *Overlay untuk OBS*).
+- **Pantau lewat HP:** baca komentar dari browser HP di WiFi yang sama (lihat bagian *Pantau lewat HP*).
+- **Pembaruan dari dalam aplikasi:** versi baru diperiksa otomatis, lalu diunduh dan dipasang dengan satu klik.
 - Jendela selalu di atas, bisa diatur transparansinya, mode click-through, ikon tray, dan shortcut keyboard.
-- Hemat sumber daya, tanpa database, tanpa riwayat chat di disk, tanpa telemetry, tanpa auto-update.
+- Hemat sumber daya, tanpa database, tanpa riwayat chat di disk, tanpa telemetry.
 
 ## Unduh
 
@@ -43,11 +45,11 @@ Kalau tidak percaya pada installer, kamu bisa membangunnya sendiri dari kode sum
 ## Cara pakai
 
 1. Buka aplikasi.
-2. **TikTok:** isi username yang sedang live (boleh dengan atau tanpa @, atau tempel link live), lalu klik **Connect**.
-3. **YouTube:** isi link live (watch, `youtu.be`, `/live/`), video ID, atau `@handle` / link channel, lalu klik **Connect**.
+2. **TikTok:** isi username yang sedang live (boleh dengan atau tanpa @, atau tempel link live), lalu klik **Hubungkan**.
+3. **YouTube:** isi link live (watch, `youtu.be`, `/live/`), video ID, atau `@handle` / link channel, lalu klik **Hubungkan**.
    Untuk handle atau channel, aplikasi mencari live yang sedang berjalan di channel itu.
 
-Setelah terhubung, kolom input berubah menjadi baris status. Klik **Putus** pada platform yang ingin dihentikan.
+Setelah terhubung, kolom input berubah menjadi baris status. Klik **Putuskan** pada platform yang ingin dihentikan.
 
 ### Shortcut
 
@@ -59,15 +61,19 @@ Setelah terhubung, kolom input berubah menjadi baris status. Klik **Putus** pada
 Saat click-through aktif, mouse menembus overlay sehingga tidak mengganggu game. Overlay tidak bisa diklik pada
 saat itu, jadi matikan lagi dengan Ctrl+Shift+C atau lewat menu tray (klik kanan ikon).
 
-### Pengaturan (ikon gir)
+### Pengaturan
 
-- Transparansi dan ukuran teks
-- Tampilan Lengkap atau Komentar saja
-- Sembunyikan foto profil (default aktif, lebih hemat memori)
-- Badge level gift dan badge team (hati), notifikasi join / follow / share
-- Penanda sumber komentar: teks (TT / YT) atau logo TikTok / YouTube
-- Matikan animasi dan akselerasi GPU (untuk GPU lemah, butuh restart)
-- Diagnostik koneksi TikTok dan YouTube, serta info pemakaian memori
+| Kelompok | Kategori | Isi |
+|---|---|---|
+| Aplikasi | Tampilan | tema gelap/terang, kepekatan jendela, ukuran teks, bentuk komentar |
+| | Komentar | foto profil, level gift, badge team, penanda platform, notifikasi |
+| | Jendela & pintasan | click-through dan tombol cepat |
+| Siaran | Overlay OBS | alamat overlay, bubble, animasi, posisi, isi |
+| | Pantau lewat HP | kode QR dan alamat halaman HP |
+| Sistem | Koneksi | API key Euler Stream (opsional) |
+| | Performa | mode hemat, animasi, akselerasi GPU, memori |
+| | Pembaruan | periksa, unduh, dan pasang versi baru |
+| | Diagnostik | hitungan komentar dan laporan untuk melapor masalah |
 
 Posisi, ukuran, dan semua pengaturan tersimpan otomatis.
 
@@ -77,7 +83,7 @@ Jendela aplikasi sendiri tidak transparan dan memuat tombol serta pengaturan, ja
 stream. Sebagai gantinya aplikasi menyediakan halaman overlay terpisah untuk **Browser Source** OBS: latar transparan,
 hanya daftar komentar, tanpa tombol.
 
-1. Buka Pengaturan (ikon gir) lalu centang **Overlay untuk OBS**. Alamat URL muncul di bawahnya; klik **Salin URL**.
+1. Buka *Pengaturan > Overlay OBS*, nyalakan **Aktifkan overlay**, lalu klik **Salin alamat**.
 2. Di OBS: **Sources, Add, Browser**, tempel URL tadi, lalu atur lebar dan tinggi (mis. 500 x 700). Jangan
    mencentang pengaturan yang memberi latar. Browser Source OBS transparan secara bawaan.
 3. Hubungkan TikTok dan/atau YouTube di aplikasi seperti biasa. Komentar muncul di OBS.
@@ -85,20 +91,18 @@ hanya daftar komentar, tanpa tombol.
 Yang ditampilkan: komentar TikTok dan YouTube (termasuk Super Chat, member, dan gift YouTube), gift TikTok, serta
 notifikasi follow dan share. Notifikasi bergabung tidak ditampilkan.
 
-Atur tampilan lewat parameter di akhir URL, dipisah dengan `&`:
+Tampilan diatur dari halaman yang sama dan langsung berubah di OBS, tanpa mengubah alamat:
 
-| Parameter | Arti | Bawaan |
-|---|---|---|
-| `size=24` | ukuran huruf (px, 8-120) | 22 |
-| `lines=8` | jumlah baris maksimum (1-50) | 8 |
-| `fade=30` | komentar hilang setelah 30 detik (0 = tidak hilang) | 0 |
-| `tag=auto` | penanda sumber: `auto` (tampil bila dua platform aktif), `on`, `off` | auto |
-| `tagstyle=logo` | bentuk penanda sumber: `text` (TT / YT) atau `logo` (logo TikTok / YouTube) | text |
-| `bg=1` | baris berlatar gelap semi-transparan | 0 |
-| `align=top` | daftar menempel di atas (bawaan: di bawah) | bottom |
-| `badges=0` | sembunyikan badge level gift dan badge team | 1 |
+- **Bubble:** gelap, terang, kaca, gradasi, garis tepi, neon, atau tanpa bubble; warna, kepekatan, lengkung sudut,
+  panjang maksimal, dan batas baris teks.
+- **Animasi masuk:** pop up, memantul, geser, naik, balik, memudar, atau mati (paling ringan), beserta durasinya.
+- **Posisi dan isi:** kiri/kanan, atas/bawah, ukuran teks, jumlah komentar, hilang otomatis, foto profil, badge, gift,
+  follow, dan share.
 
-Contoh: `http://127.0.0.1:38457/overlay?token=...&size=26&lines=6&fade=40&bg=1`
+Tombol **Kirim contoh ke OBS** mengirim beberapa komentar contoh untuk melihat hasilnya tanpa harus live.
+
+Alamat dari versi lama yang memakai parameter (`size`, `lines`, `fade`, `tag`, `tagstyle`, `bg`, `align`, `badges`) tetap
+berfungsi, dan parameter itu mengalahkan pengaturan di aplikasi. Hapus parameternya bila ingin mengatur dari aplikasi.
 
 Catatan:
 - Aplikasi harus tetap terbuka di komputer yang sama dengan OBS. Jika aplikasi ditutup, komentar di stream hilang.
@@ -106,7 +110,18 @@ Catatan:
   layar yang kamu siarkan. Server tidak menyala kecuali kamu mencentang opsinya.
 - **Semua komentar tampil apa adanya, tanpa penyaring.** Komentar kasar atau spam akan terlihat penonton.
 - Port bawaan 38457; jika terpakai, aplikasi mencoba port berikutnya (URL di Pengaturan selalu yang terbaru).
-- Setelah OBS dimuat ulang, beberapa komentar terakhir tampil kembali (aplikasi menyimpan 60 baris terakhir di memori).
+- Setelah OBS dimuat ulang, beberapa komentar terakhir tampil kembali (aplikasi menyimpan 200 baris terakhir di memori).
+
+## Pantau lewat HP
+
+1. Sambungkan HP dan komputer ke WiFi yang sama.
+2. Buka *Pengaturan > Pantau lewat HP*, lalu nyalakan. Bila Windows menampilkan izin Firewall, pilih **Izinkan** untuk
+   jaringan pribadi.
+3. Pindai kode QR dengan kamera HP. Komentar, gift, follow, dan jumlah penonton tampil di browser HP.
+
+Halaman ini hanya bisa dibaca, tidak bisa mengendalikan aplikasi, dan hanya menerima perangkat di jaringan lokal yang punya
+kode di alamatnya. Sambungannya tidak terenkripsi (HTTP), jadi pakailah di WiFi rumah, bukan WiFi umum. Tombol **Ganti**
+membuat kode baru dan memutus HP yang sedang terhubung. WiFi tamu sering memblokir sambungan antar perangkat.
 
 ## Catatan per platform
 
@@ -116,9 +131,11 @@ Catatan:
 - Opsional: isi API key Euler Stream di Pengaturan (atau variabel lingkungan `EULER_API_KEY`) untuk mengurangi rate limit.
 - Emoji bawaan TikTok dikirim sebagai kode teks, mis. `[laughcry]`. Aplikasi menggantinya dengan emoji Unicode yang
   paling mendekati artinya (gambar aslinya hanya ada di aplikasi TikTok, jadi tampilannya tidak persis sama). Kode yang
-  belum dikenal tetap tampil apa adanya dan dicatat di *Diagnostik koneksi TikTok*. Untuk menambah, edit
+  belum dikenal tetap tampil apa adanya dan dicatat di *Pengaturan > Diagnostik*. Untuk menambah, edit
   `src/shared/tiktokEmoji.ts` (satu baris per kode). Emote bergambar milik kreator tampil sebagai gambar.
-- "Total" TikTok adalah perkiraan: penonton unik yang terdeteksi (masuk, komentar, like, gift) sejak Connect, minimal
+- TikTok tidak mengirim semua komentar ke aplikasi luar: sebagian ditahan penyaring TikTok sendiri, terutama di live yang
+  ramai. Komentar seperti itu tidak bisa ditampilkan aplikasi ini.
+- "Total" TikTok adalah perkiraan: penonton unik yang terdeteksi (masuk, komentar, like, gift) sejak terhubung, minimal
   sebesar puncak jumlah penonton.
 
 **YouTube**
@@ -130,17 +147,18 @@ Catatan:
 - Gift YouTube (Jewels / Crystal) yang masuk ke chat tampil sebagai baris ungu dengan ikon gift dan nominalnya, mis.
   "Gift 100". Animasi gift di atas video tidak ditampilkan. Dukungan ini baru diuji pada satu jenis gift; jika ada
   gift yang tidak muncul, kirim hasil *Diagnostik YouTube* (bagian "tipe item chat").
-- Riwayat chat sebelum Connect tidak dimuat. Live yang chat-nya dimatikan, privat, atau khusus member tidak bisa dibaca.
+- Riwayat chat sebelum terhubung tidak dimuat. Live yang chat-nya dimatikan, privat, atau khusus member tidak bisa dibaca.
 
 **Umum**
 - Overlay tampil di atas game mode windowed atau borderless. Game fullscreen eksklusif biasanya tidak bisa ditimpa.
 
 ## Pemecahan masalah
 
-- **Angka dan komentar TikTok tidak muncul:** buka Pengaturan, bagian *Diagnostik koneksi TikTok*. Jika
-  "Pesan WebSocket masuk" = 0, koneksi terbuka tapi TikTok tidak mengirim data (biasanya rate limit); isi API key Euler
-  atau tunggu beberapa menit. Jika pesan masuk > 0 tapi angka tetap 0, lihat "Event terdecode" dan "Error terakhir".
-- **Angka YouTube aneh atau kosong:** buka *Diagnostik YouTube*, klik **Buat laporan**, lalu lampirkan teksnya saat
+- **Angka dan komentar TikTok tidak muncul:** buka *Pengaturan > Diagnostik*. Jika
+  "Data masuk dari TikTok" = 0, koneksi terbuka tapi TikTok tidak mengirim data (biasanya rate limit); isi API key Euler
+  atau tunggu beberapa menit. Jika data masuk tetapi komentar tidak tampil, klik **Salin** di Laporan lengkap lalu
+  lampirkan saat melapor.
+- **Angka YouTube aneh atau kosong:** buka *Pengaturan > Diagnostik*, klik **Buat laporan**, lalu lampirkan teksnya saat
   melapor di Issues. Isinya daftar field angka yang dikirim YouTube.
 - **Aplikasi tidak mau terbuka (Windows):**
   1. Tutup semua proses `Live Comment Overlay` dan `electron` di Task Manager, lalu coba lagi.
@@ -166,6 +184,7 @@ Butuh Node.js 20 atau lebih baru.
 npm install
 npm run dev         # mode pengembangan
 npm run typecheck   # pemeriksaan tipe
+npm test            # tes alur komentar, server, dan pembaruan
 ```
 
 ## Membuat installer sendiri
@@ -188,9 +207,21 @@ Rilis dibangun otomatis oleh GitHub Actions (`.github/workflows/release.yml`):
 2. Buat dan dorong tag dengan versi yang sama, misalnya `git tag v1.0.1` lalu `git push origin v1.0.1`.
 3. Workflow membangun installer Windows lalu mengunggahnya, beserta checksum SHA-256, ke GitHub Releases.
 
+Aplikasi versi 1.1.0 ke atas membaca rilis terbaru ini untuk pembaruan otomatis. Nama installer
+(`live-comment-overlay-setup-X.Y.Z.exe`) jangan diubah, dan isi catatan rilis akan tampil di *Pengaturan > Pembaruan*.
+Pre-release tidak ditawarkan ke pengguna.
+
 Tag dengan akhiran (mis. `v1.0.0-beta.1`, dengan `version` yang sama di `package.json`) otomatis ditandai **Pre-release**
 sehingga tidak tampil sebagai rilis stabil. Jika tag tidak sama dengan versi di `package.json`, build dihentikan. Menjalankan workflow secara manual (*Run workflow*)
 hanya membangun dan menyimpan hasilnya sebagai artifact, tanpa membuat rilis.
+
+## Situs unduhan (GitHub Pages)
+
+Halaman unduhan ada di folder `docs/`: HTML, CSS, dan JS biasa tanpa proses build. Untuk menayangkannya buka
+*Settings > Pages* di repositori, pilih **Deploy from a branch**, lalu branch `main` dan folder `/docs`.
+
+Tombol unduh membaca rilis terbaru dari GitHub, jadi halaman tidak perlu diubah saat merilis versi baru. Demo bubble di
+halaman itu memakai salinan `src/web/`; jalankan `npm run docs:sync` setelah mengubah `feed.js`, `feed.css`, atau `badges.css`.
 
 ## Kustomisasi watermark dan link
 

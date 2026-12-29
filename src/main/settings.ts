@@ -2,18 +2,24 @@ import { app } from 'electron'
 import { join } from 'path'
 import { readFileSync, writeFileSync } from 'fs'
 import type { Settings } from '../shared/types'
+import { OBS_DEFAULTS, cleanObs } from '../shared/obs'
 
 const defaults: Settings = {
   username: '',
   youtubeInput: '',
   mode: 'full',
+  theme: 'dark',
+  chatStyle: 'bubble',
   opacity: 0.92,
   fontSize: 13,
   hideAvatars: true,
   showLevel: true,
   showTeam: true,
-  sourceStyle: 'text',
+  sourceStyle: 'logo',
   overlayEnabled: false,
+  obs: OBS_DEFAULTS,
+  mobileEnabled: false,
+  autoCheckUpdate: true,
   showJoin: true,
   showFollow: true,
   showShare: true,
@@ -31,7 +37,7 @@ export function loadSettings(): Settings {
   if (cache) return cache
   try {
     const raw = JSON.parse(readFileSync(filePath(), 'utf8'))
-    cache = { ...defaults, ...raw }
+    cache = { ...defaults, ...raw, obs: cleanObs(raw?.obs) }
   } catch {
     cache = { ...defaults }
   }
@@ -50,6 +56,8 @@ export function saveSettings(patch: Partial<Settings>): Settings {
   if (typeof patch.username === 'string') next.username = patch.username.slice(0, 64)
   if (typeof patch.youtubeInput === 'string') next.youtubeInput = patch.youtubeInput.slice(0, 200)
   if (patch.mode === 'full' || patch.mode === 'compact') next.mode = patch.mode
+  if (patch.theme === 'dark' || patch.theme === 'light') next.theme = patch.theme
+  if (patch.chatStyle === 'bubble' || patch.chatStyle === 'compact') next.chatStyle = patch.chatStyle
   if ('opacity' in patch) next.opacity = clamp(patch.opacity, 0.3, 1, cur.opacity)
   if ('fontSize' in patch) next.fontSize = clamp(patch.fontSize, 11, 20, cur.fontSize)
   if (typeof patch.hideAvatars === 'boolean') next.hideAvatars = patch.hideAvatars
@@ -58,6 +66,10 @@ export function saveSettings(patch: Partial<Settings>): Settings {
   if (patch.sourceStyle === 'text' || patch.sourceStyle === 'logo') next.sourceStyle = patch.sourceStyle
   if (typeof patch.overlayEnabled === 'boolean') next.overlayEnabled = patch.overlayEnabled
   if (typeof patch.overlayToken === 'string' && /^[0-9a-f]{32}$/.test(patch.overlayToken)) next.overlayToken = patch.overlayToken
+  if (patch.obs) next.obs = cleanObs(patch.obs, cur.obs)
+  if (typeof patch.mobileEnabled === 'boolean') next.mobileEnabled = patch.mobileEnabled
+  if (typeof patch.mobileToken === 'string' && /^[a-z0-9]{10}$/.test(patch.mobileToken)) next.mobileToken = patch.mobileToken
+  if (typeof patch.autoCheckUpdate === 'boolean') next.autoCheckUpdate = patch.autoCheckUpdate
   if (typeof patch.showJoin === 'boolean') next.showJoin = patch.showJoin
   if (typeof patch.showFollow === 'boolean') next.showFollow = patch.showFollow
   if (typeof patch.showShare === 'boolean') next.showShare = patch.showShare

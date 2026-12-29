@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Batch, OverlayApi, Settings, StatusPayload } from '../shared/types'
+import type { Batch, OverlayApi, Settings, StatusPayload, UpdateState } from '../shared/types'
 
 function listen<T>(channel: string, cb: (v: T) => void): () => void {
   const handler = (_e: unknown, v: T) => cb(v)
@@ -18,6 +18,15 @@ const api: OverlayApi = {
   getDiag: () => ipcRenderer.invoke('app:diag'),
   getYoutubeReport: () => ipcRenderer.invoke('youtube:report'),
   getOverlayInfo: () => ipcRenderer.invoke('overlay:info'),
+  testOverlay: () => ipcRenderer.invoke('overlay:test'),
+  getMobileInfo: () => ipcRenderer.invoke('mobile:info'),
+  resetMobileToken: () => ipcRenderer.invoke('mobile:reset'),
+  copyText: (text: string) => ipcRenderer.invoke('app:copy', text),
+  getUpdate: () => ipcRenderer.invoke('update:get'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  onUpdate: (cb: (s: UpdateState) => void) => listen<UpdateState>('update:state', cb),
   restart: () => ipcRenderer.invoke('app:restart'),
   quit: () => ipcRenderer.invoke('app:quit'),
   openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),

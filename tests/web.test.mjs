@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { request } from 'node:http'
+import { after, test } from 'node:test'
+import { load } from './load.mjs'
+
+const m = await load('main/webServer.ts', 'main/liveFeed.ts', 'main/bus.ts', 'main/updater.ts', 'shared/obs.ts')
+const feed = new m.LiveFeed()
+let token = 'rahasia'
+const make = (scope, port) => new m.WebServer(feed, { scope, port, path: '/p', page: 'overlay', version: '1', token: () => token, extra: () => ({ config: m.OBS_DEFAULTS }) })
+const srv = make('local', 39510)
+await srv.apply(true)
+after(() => srv.dispose())
+const base = new URL(srv.status().urls[0]).origin
+
+const get = (path, headers = {}) =>
+  new Promise((ok, no) => {
+    const r = request(base + path, { headers }, (res) => {
+      let body = ''
+      res.on('data', (d) => (body += d))
+      res.on('end', () => ok({ code: res.statusCode, body, headers: res.headers }))
+    })
+    r.on('error', no)
+    r.end()
+  })
+
+/** Buka /events dan kumpulkan event yang masuk */
+const listen = () =>
+  new Promise((ok) => {
+    const events = []
+    const r = request(`${base}/events?token=${token}`, (res) => {
+      res.setEncoding('utf8')
+      let buf = ''
+      res.on('data', (d) => {
+        buf += d
+        for (let i; (i = buf.indexOf('\n\n')) >= 0; buf = buf.slice(i + 2)) {
+          const [, name, data] = buf.slice(0, i).match(/event: (\w+)\ndata: (.*)/) ?? []
+          if (name) events.push([name, JSON.parse(data)])
+          if (events.length === 1) ok({ events, close: () => r.destroy() })
+        }
+      })
+    })
+    r.on('error', () => {})
+    r.end()
+  })
+const wait = () => new Promise((r) => setTimeout(r, 60))
+
+const chat = (id, text) => ({ id, platform: 'tiktok', user: 'u', nick: 'N', text, avatar: 'http://tidak-aman/a.png' })
+const batch = (over) => ({ platform: 'tiktok', chats: [], gifts: [], events: [], ...over })
+
+test('halaman butuh kode yang benar, dan Host asing ditolak', async () => {
+  assert.equal((await get('/p')).code, 403)
+  assert.equal((await get('/p?token=salah')).code, 403)
+  assert.equal((await get('/p?token=rahasia')).code, 200)
+  assert.equal((await get('/p?token=rahasia', { host: 'jahat.example:39510' })).code, 403)
+  assert.equal((await get('/assets/feed.js')).headers['content-type'], 'text/javascript; charset=utf-8')
+  assert.equal((await get('/assets/constructor')).code, 404)
+})
+
+test('komentar, statistik, dan pengaturan sampai ke halaman yang terbuka', async () => {
+  const s = await listen()
+  assert.equal(s.events[0][1].config.bubble, 'dark')
+  m.publishBatch(batch({ chats: [chat(1, 'halo')], events: [{ id: 2, kind: 'join', user: 'x', nick: 'X' }], stats: { viewers: 5, totalViewers: 6, likes: 7 } }))
+  feed.emit('config', { ...m.OBS_DEFAULTS, bubble: 'neon' })
+  await wait()
+  const rows = s.events.find((e) => e[0] === 'rows')[1]
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].avatar, undefined)
+  assert.deepEqual(s.events.map((e) => e[0]), ['init', 'stats', 'rows', 'config'])
+  s.close()
+  await wait()
+  assert.equal(srv.status().clients, 0)
+})
+
+test('halaman yang baru dibuka mendapat komentar terakhir; live baru mengosongkannya', async () => {
+  const a = await listen()
+  assert.ok(a.events[0][1].rows.some((r) => r.text === 'halo'))
+  m.publishStatus({ platform: 'tiktok', state: 'connecting' })
+  await wait()
+  assert.ok(a.events.some((e) => e[0] === 'clear'))
+  assert.equal(feed.rows.length, 0)
+  a.close()
+})
+
+test('nomor baris berbeda setelah aplikasi dibuka ulang', async () => {
+  await wait()
+  assert.notEqual(new m.LiveFeed().nextId(), feed.nextId())
+  assert.notEqual(new m.LiveFeed().nextId().split('-')[0], feed.nextId().split('-')[0])
+})
+
+test('port terpakai: pindah ke port berikutnya; nyala-mati beruntun berakhir sesuai permintaan terakhir', async () => {
+  const two = make('local', 39510)
+  void two.apply(true)
+  void two.apply(false)
+  await two.apply(true)
+  assert.equal(new URL(two.status().urls[0]).port, '39511')
+  await two.apply(false)
+  assert.equal(two.status().enabled, false)
+})
+
+test('alamat jaringan lokal', () => {
+  for (const ip of ['192.168.1.4', '10.0.0.2', '172.20.1.1', '::ffff:192.168.0.9', '127.0.0.1']) assert.ok(m.isPrivateIp(ip), ip)
+  for (const ip of ['8.8.8.8', '172.32.0.1', 'example.com', '192.168.1', '::ffff:1.1.1.1']) assert.ok(!m.isPrivateIp(ip), ip)
+  const n = (address) => [{ family: 'IPv4', internal: false, address }]
+  assert.deepEqual(m.lanAddresses({ 'vEthernet (WSL)': n('172.20.0.1'), 'Wi-Fi': n('192.168.1.4'), Publik: n('8.8.8.8') }), ['192.168.1.4', '172.20.0.1'])
+})
+
+test('kode HP: 10 karakter yang diterima oleh pengaturan', () => {
+  for (let i = 0; i < 200; i++) assert.match(m.newShortToken(), /^[a-z0-9]{10}$/)
+})
+
+test('pengaturan overlay dari luar dibersihkan', () => {
+  const c = m.cleanObs({ bubble: 'x', maxWidth: 999, accent: 'red;}', anim: 'none', gift: 'ya', asing: 1 })
+  assert.equal(c.bubble, 'dark')
+  assert.equal(c.maxWidth, 100)
+  assert.equal(c.accent, m.OBS_DEFAULTS.accent)
+  assert.equal(c.anim, 'none')
+  assert.equal(c.gift, true)
+  assert.ok(!('asing' in c))
+})
+
+test('pembaruan: urutan versi dan pemeriksaan rilis', () => {
+  assert.ok(m.compareVersions('1.10.0', '1.9.9') > 0)
+  assert.ok(m.compareVersions('v1.0.3', '1.0.3') === 0)
+  assert.throws(() => m.compareVersions('1.1.0-beta', '1.0.0'))
+  const rel = (over) => ({ tag_name: 'v1.1.0', assets: [{ name: 'live-comment-overlay-setup-1.1.0.exe', size: 100, digest: 'sha256:' + 'a'.repeat(64), browser_download_url: 'https://github.com/MasAjie12/live-comment-overlay/releases/download/v1.1.0/x.exe', ...over }] })
+  assert.equal(m.pickInstaller(rel()).version, '1.1.0')
+  assert.throws(() => m.pickInstaller(rel({ digest: null })))
+  assert.throws(() => m.pickInstaller(rel({ browser_download_url: 'https://evil.example/x.exe' })))
+  assert.throws(() => m.pickInstaller(rel({ name: 'lain.exe' })))
+})
+
+test('demo di situs memakai mesin bubble yang sama dengan aplikasi (kalau gagal: npm run docs:sync)', () => {
+  for (const f of ['feed.js', 'feed.css', 'badges.css']) assert.equal(readFileSync(`docs/overlay/${f}`, 'utf8'), readFileSync(`src/web/${f}`, 'utf8'), f)
+})

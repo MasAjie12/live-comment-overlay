@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } from 'electron'
+import { app, BrowserWindow, Menu, Tray, clipboard, dialog, globalShortcut, ipcMain, nativeImage, powerMonitor, screen, shell } from 'electron'
 import { join } from 'path'
 import { appendFileSync, mkdirSync, writeFileSync } from 'fs'
 import iconPath from '../../build/icon.png?asset'
@@ -6,8 +6,10 @@ import { flushSettings, loadSettings, saveSettings } from './settings'
 import { LINKS, isLinkReady } from '../shared/links'
 import { TikTokService } from './tiktok'
 import { YouTubeService } from './youtube'
-import { OverlayServer } from './overlay'
-import type { Settings } from '../shared/types'
+import { LiveFeed } from './liveFeed'
+import { WebServer, newShortToken, newToken } from './webServer'
+import { Updater } from './updater'
+import type { FeedRow, Settings } from '../shared/types'
 
 /* ---------- Log startup & error ---------- */
 // File ada di folder data aplikasi (Windows: %APPDATA%\live-comment-overlay).
@@ -89,7 +91,46 @@ let tray: Tray | null = null
 let quitting = false
 const service = new TikTokService(() => win)
 const youtube = new YouTubeService(() => win)
-const overlay = new OverlayServer()
+const feed = new LiveFeed()
+const overlay = new WebServer(feed, {
+  scope: 'local',
+  port: 38457,
+  path: '/overlay',
+  page: 'overlay',
+  version: app.getVersion(),
+  token: () => loadSettings().overlayToken ?? '',
+  extra: () => ({ config: loadSettings().obs })
+})
+const mobile = new WebServer(feed, {
+  scope: 'lan',
+  port: 38480,
+  path: '/',
+  page: 'mobile',
+  version: app.getVersion(),
+  token: () => loadSettings().mobileToken ?? ''
+})
+const updater = new Updater((s) => {
+  if (win && !win.isDestroyed()) win.webContents.send('update:state', s)
+})
+
+const BG = { dark: '#15171c', light: '#f3f5f9' } as const
+
+/** Kode alamat dibuat sekali lalu disimpan, jadi alamat di OBS dan HP tetap sama setelah aplikasi dibuka ulang */
+function ensureTokens(): void {
+  const s = loadSettings()
+  if (!s.overlayToken) saveSettings({ overlayToken: newToken() })
+  if (!s.mobileToken) saveSettings({ mobileToken: newShortToken() })
+}
+
+/** Komentar contoh untuk melihat hasil pengaturan langsung di OBS */
+function sampleRows(): FeedRow[] {
+  const base = { platform: 'tiktok' as const, t: Date.now() }
+  return [
+    { ...base, id: feed.nextId(), kind: 'chat', nick: 'Rani', user: 'contoh1', text: 'Halo kak, semangat live-nya!', level: 12, team: 8 },
+    { ...base, id: feed.nextId(), kind: 'gift', nick: 'Bagas', user: 'contoh2', text: 'mengirim Rose ×5' },
+    { ...base, id: feed.nextId(), kind: 'chat', nick: 'Dewi Lestari', user: 'contoh3', text: 'Ini contoh komentar yang lebih panjang untuk melihat batas lebar bubble dan cara teksnya turun ke baris berikutnya.', level: 27 }
+  ]
+}
 
 function boundsVisible(b: NonNullable<Settings['bounds']>): boolean {
   return screen.getAllDisplays().some((d) => {
@@ -117,8 +158,8 @@ function createWindow(): void {
   const b = s.bounds && boundsVisible(s.bounds) ? s.bounds : undefined
 
   win = new BrowserWindow({
-    width: b?.width ?? 380,
-    height: b?.height ?? 560,
+    width: b?.width ?? 400,
+    height: b?.height ?? 640,
     x: b?.x,
     y: b?.y,
     minWidth: 260,
@@ -128,7 +169,7 @@ function createWindow(): void {
     // Tidak transparan: lebih ringan di GPU lemah dan tetap bisa di-resize di Windows.
     // Transparansi diatur lewat slider opacity (win.setOpacity).
     transparent: false,
-    backgroundColor: '#0e1013',
+    backgroundColor: BG[s.theme],
     hasShadow: false,
     resizable: true,
     alwaysOnTop: true,
@@ -214,10 +255,29 @@ function registerIpc(): void {
     const next = saveSettings(patch ?? {})
     if (patch && 'opacity' in patch) win?.setOpacity(next.opacity)
     if (patch && 'clickThrough' in patch) applyClickThrough(next.clickThrough)
+    if (patch && 'theme' in patch) win?.setBackgroundColor(BG[next.theme])
+    if (patch && 'obs' in patch) feed.emit('config', next.obs)
     if (patch && 'overlayEnabled' in patch) await overlay.apply(next.overlayEnabled)
+    if (patch && 'mobileEnabled' in patch) await mobile.apply(next.mobileEnabled)
     return loadSettings()
   })
   ipcMain.handle('overlay:info', () => overlay.status())
+  ipcMain.handle('overlay:test', () => {
+    // Satu per satu, supaya animasi masuknya terlihat seperti komentar sungguhan
+    sampleRows().forEach((row, i) => setTimeout(() => overlay.sendRows([{ ...row, t: Date.now() }]), i * 700))
+  })
+  ipcMain.handle('mobile:info', () => mobile.status())
+  ipcMain.handle('mobile:reset', () => {
+    saveSettings({ mobileToken: newShortToken() })
+    mobile.kick()
+    return mobile.status()
+  })
+  ipcMain.handle('app:copy', (_e, text: unknown) => clipboard.writeText(String(text ?? '').slice(0, 100_000)))
+
+  ipcMain.handle('update:get', () => updater.get())
+  ipcMain.handle('update:check', () => updater.check())
+  ipcMain.handle('update:download', () => updater.download())
+  ipcMain.handle('update:install', () => updater.install())
 
   ipcMain.handle('tiktok:connect', async (_e, username: string) => {
     saveSettings({ username: String(username ?? '') })
@@ -272,8 +332,13 @@ app.whenReady().then(() => {
     logError('createTray', e) // tray gagal tidak boleh membatalkan aplikasi
   }
 
-  // Server overlay OBS: hanya jalan bila diaktifkan di Pengaturan
+  // Server overlay OBS dan halaman HP: hanya jalan bila diaktifkan di Pengaturan
+  ensureTokens()
   if (loadSettings().overlayEnabled) void overlay.apply(true).catch((e) => logError('overlay', e))
+  if (loadSettings().mobileEnabled) void mobile.apply(true).catch((e) => logError('mobile', e))
+
+  powerMonitor.on('resume', () => service.onResume())
+  if (app.isPackaged && loadSettings().autoCheckUpdate) setTimeout(() => void updater.check(), 8000)
 
   globalShortcut.register('CommandOrControl+Shift+O', toggleVisible)
   globalShortcut.register('CommandOrControl+Shift+C', () => applyClickThrough(!loadSettings().clickThrough))
@@ -285,6 +350,7 @@ app.on('before-quit', () => {
   service.dispose()
   youtube.dispose()
   overlay.dispose()
+  mobile.dispose()
   globalShortcut.unregisterAll()
 })
 

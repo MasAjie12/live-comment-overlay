@@ -1,0 +1,4 @@
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+.lco { position: fixed; inset: 0; padding: 12px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; }
+.lco.top { justify-content: flex-start; }
+.lco-list { width: 100%; }

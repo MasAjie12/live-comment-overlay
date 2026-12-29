@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
-import type { ChatItem, ConnState, EventItem, GiftItem, Settings, Stats } from '../../shared/types'
+import type { ChatItem, ConnState, EventItem, GiftItem, Settings, Stats, UpdateState } from '../../shared/types'
 import { isBusy } from './utils'
 import { Header } from './components/Header'
-import { ConnectForm } from './components/ConnectForm'
-import { StatsBar, type StatRow } from './components/StatsBar'
-import { GiftList } from './components/GiftList'
+import { SourceCard } from './components/SourceCard'
+import { GiftStrip } from './components/GiftStrip'
 import { CommentList } from './components/CommentList'
-import { SettingsPanel } from './components/SettingsPanel'
 import { EventTicker, type LiveEvent } from './components/EventTicker'
 import { Watermark } from './components/Watermark'
+import { SettingsView, type PageId } from './settings/SettingsView'
 
-const MAX_CHATS = 100
+const MAX_CHATS = 300
 const MAX_GIFTS = 15
 const EVENT_TTL_MS = 10_000
 /** join baru tidak menimpa join sebelumnya sebelum waktu ini (hindari berkedip) */
@@ -53,7 +52,10 @@ export function App() {
   const [chats, setChats] = useState<ChatItem[]>([])
   const [gifts, setGifts] = useState<GiftItem[]>([])
   const [events, setEvents] = useState<LiveEvent[]>([])
-  const [showSettings, setShowSettings] = useState(false)
+  /** halaman Pengaturan yang terbuka; undefined = Pengaturan tertutup, null = daftar kategori */
+  const [page, setPage] = useState<PageId | null | undefined>(undefined)
+  const [update, setUpdate] = useState<UpdateState | null>(null)
+  const pending = useRef(0)
   const [clickThrough, setClickThrough] = useState(false)
 
   useEffect(() => {
@@ -95,11 +97,14 @@ export function App() {
       set((prev) => ({ state: s.state, message: s.message, username: s.username || prev.username }))
     })
     const offCT = window.overlay.onClickThrough(setClickThrough)
+    void window.overlay.getUpdate().then(setUpdate)
+    const offUp = window.overlay.onUpdate(setUpdate)
 
     return () => {
       offBatch()
       offStatus()
       offCT()
+      offUp()
     }
   }, [])
 
@@ -116,9 +121,13 @@ export function App() {
     return () => clearInterval(t)
   }, [events.length])
 
-  const update = useCallback((patch: Partial<Settings>) => {
+  const change = useCallback((patch: Partial<Settings>) => {
     setSettings((s) => (s ? { ...s, ...patch } : s))
-    window.overlay.setSettings(patch).then((s) => setSettings(s))
+    pending.current++
+    // Jawaban lama diabaikan bila masih ada perubahan yang dikirim, supaya slider tidak melompat mundur saat digeser
+    void window.overlay.setSettings(patch).then((s) => {
+      if (--pending.current === 0) setSettings(s)
+    })
   }, [])
 
   const connectTiktok = useCallback((name: string) => {
@@ -126,7 +135,6 @@ export function App() {
     setGifts([])
     setEvents([])
     setTtStats(EMPTY_STATS)
-    setShowSettings(false)
     setSettings((s) => (s ? { ...s, username: name } : s))
     window.overlay.connect(name)
   }, [])
@@ -134,7 +142,6 @@ export function App() {
   const connectYoutube = useCallback((input: string) => {
     setChats((prev) => prev.filter((c) => c.platform !== 'youtube'))
     setYtStats(EMPTY_STATS)
-    setShowSettings(false)
     setSettings((s) => (s ? { ...s, youtubeInput: input } : s))
     window.overlay.connectYoutube(input)
   }, [])
@@ -143,71 +150,69 @@ export function App() {
 
   const ttBusy = isBusy(tt.state)
   const ytBusy = isBusy(yt.state)
-  const anyBusy = ttBusy || ytBusy
-  const ttName = tt.username ? `@${tt.username}` : ''
-  const ytName = yt.username
-  const names = [ttBusy ? ttName : '', ytBusy ? ytName || 'YouTube' : ''].filter(Boolean)
-  const statRows: StatRow[] = []
-  if (tt.state !== 'idle') statRows.push({ platform: 'tiktok', stats: ttStats })
-  if (yt.state !== 'idle') statRows.push({ platform: 'youtube', stats: ytStats })
   // Penanda sumber hanya perlu saat dua platform aktif, atau saat daftar masih memuat komentar dari keduanya
   const showSource =
     (ttBusy && ytBusy) ||
     (chats.some((c) => c.platform === 'tiktok') && chats.some((c) => c.platform === 'youtube'))
-  const tickerOn = settings.showJoin
-  const shownEvents = events.filter((e) => e.kind === 'join' && settings.showJoin)
-  const emptyText = anyBusy
-    ? 'Menunggu komentar…'
-    : 'Isi username TikTok atau link/handle YouTube yang sedang live, lalu klik Connect.'
+  const hasUpdate = update?.status === 'available' || update?.status === 'ready'
+  const full = settings.mode === 'full'
 
   return (
-    <div class={`app ${settings.noAnimation ? 'noanim' : ''}`} style={`--fs:${settings.fontSize}px`}>
+    <div class={`app ${settings.noAnimation ? 'noanim' : ''}`} data-theme={settings.theme} style={`--fs:${settings.fontSize}px`}>
       <Header
         state={aggregate(tt.state, yt.state)}
-        names={names}
         clickThrough={clickThrough}
-        settingsOpen={showSettings}
-        onToggleSettings={() => setShowSettings((v) => !v)}
+        settingsOpen={page !== undefined}
+        updateReady={hasUpdate}
+        onToggleSettings={() => setPage((p) => (p === undefined ? null : undefined))}
       />
 
-      {showSettings ? <SettingsPanel settings={settings} onChange={update} /> : null}
-
-      <div class="sources">
-        <ConnectForm
-          platform="tiktok"
-          initial={settings.username}
-          placeholder="TikTok: @username yang sedang live"
-          state={tt.state}
-          message={tt.message}
-          name={ttName}
-          autoFocus
-          sourceStyle={settings.sourceStyle}
-          onConnect={connectTiktok}
-          onDisconnect={() => window.overlay.disconnect()}
-        />
-        <ConnectForm
-          platform="youtube"
-          initial={settings.youtubeInput}
-          placeholder="YouTube: link live atau @handle"
-          state={yt.state}
-          message={yt.message}
-          name={ytName}
-          sourceStyle={settings.sourceStyle}
-          onConnect={connectYoutube}
-          onDisconnect={() => window.overlay.disconnectYoutube()}
-        />
-      </div>
-
-      {settings.mode === 'full' && statRows.length ? (
-        <>
-          <StatsBar rows={statRows} sourceStyle={settings.sourceStyle} />
-          {tt.state !== 'idle' ? <GiftList gifts={gifts} /> : null}
-        </>
+      {page !== undefined ? (
+        <SettingsView page={page} onPage={setPage} settings={settings} onChange={change} update={update} />
       ) : null}
 
-      <CommentList chats={chats} hideAvatars={settings.hideAvatars} showLevel={settings.showLevel} showTeam={settings.showTeam} sourceStyle={settings.sourceStyle} showSource={showSource} emptyText={emptyText} />
-      {tickerOn && tt.state !== 'idle' ? <EventTicker events={shownEvents} /> : null}
-      <Watermark />
+      <div class="main" hidden={page !== undefined}>
+        {hasUpdate ? (
+          <button class="update-bar" onClick={() => setPage('update')}>
+            Versi {update?.latest} tersedia <span>Lihat</span>
+          </button>
+        ) : null}
+        <div class="sources">
+          <SourceCard
+            platform="tiktok"
+            initial={settings.username}
+            placeholder="Username TikTok"
+            state={tt.state}
+            message={tt.message}
+            name={tt.username ? `@${tt.username}` : ''}
+            stats={ttStats}
+            showStats={full}
+            onConnect={connectTiktok}
+            onDisconnect={() => window.overlay.disconnect()}
+          />
+          <SourceCard
+            platform="youtube"
+            initial={settings.youtubeInput}
+            placeholder="Link live atau @handle YouTube"
+            state={yt.state}
+            message={yt.message}
+            name={yt.username}
+            stats={ytStats}
+            showStats={full}
+            onConnect={connectYoutube}
+            onDisconnect={() => window.overlay.disconnectYoutube()}
+          />
+        </div>
+        {full ? <GiftStrip gifts={gifts} /> : null}
+        <CommentList
+          chats={chats}
+          settings={settings}
+          showSource={showSource}
+          empty={ttBusy || ytBusy ? 'Menunggu komentar pertama…' : 'Isi akun yang sedang live di atas, lalu klik Hubungkan.'}
+        />
+        {settings.showJoin && ttBusy ? <EventTicker events={events} /> : null}
+        <Watermark />
+      </div>
     </div>
   )
 }

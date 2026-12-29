@@ -1,10 +1,10 @@
 import type { BrowserWindow } from 'electron'
-import { publishBatch } from './bus'
+import { publishBatch, publishStatus } from './bus'
 import type { Batch, ChatItem, ChatPart, ConnState, PaidInfo, Stats, StatusPayload } from '../shared/types'
 
-const MAX_PENDING_CHATS = 100
-const FLUSH_MS = 400
-const MAX_ATTEMPTS = 8
+const MAX_PENDING_CHATS = 500
+const FLUSH_MS = 250
+const MAX_ATTEMPTS = 40
 const SEEN_CAP = 100_000
 const FETCH_TIMEOUT_MS = 10_000
 const REFRESH_MS = 60_000
@@ -749,10 +749,10 @@ export class YouTubeService {
   private scheduleReconnect(): void {
     this.attempts += 1
     if (this.attempts > MAX_ATTEMPTS) {
-      this.setStatus('error', 'Koneksi terputus. Klik Connect untuk mencoba lagi.')
+      this.setStatus('error', 'Koneksi terputus. Klik Hubungkan untuk mencoba lagi.')
       return
     }
-    const delay = Math.min(3000 * 2 ** (this.attempts - 1), 30000)
+    const delay = Math.min(3000 * 2 ** (this.attempts - 1), 60000)
     this.setStatus('reconnecting', `Terputus. Mencoba lagi dalam ${Math.round(delay / 1000)} detik…`)
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null
@@ -826,6 +826,7 @@ export class YouTubeService {
     this.state = state
     const payload: StatusPayload = { platform: 'youtube', state, message, username: this.label }
     const w = this.getWindow()
+    publishStatus(payload)
     if (w && !w.isDestroyed()) w.webContents.send('live:status', payload)
   }
 }

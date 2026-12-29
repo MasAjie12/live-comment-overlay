@@ -19,9 +19,11 @@ for TikTok and [`youtubei.js`](https://github.com/LuanRT/YouTube.js) for YouTube
   join notifications at the bottom.
 - YouTube: Super Chats, Super Stickers, and new members appear as colored rows with the amount.
 - **OBS overlay:** comments, gifts, follows, and shares can be shown to your viewers through a Browser Source with a
-  transparent background (see *OBS overlay*).
+  transparent background. Bubble style, animation, and position are set in the app (see *OBS overlay*).
+- **Phone monitor:** read comments in your phone's browser on the same WiFi (see *Phone monitor*).
+- **In-app updates:** new versions are checked automatically, then downloaded and installed with one click.
 - Always-on-top window with adjustable opacity, click-through mode, tray icon, and keyboard shortcuts.
-- Lightweight: no database, no chat history on disk, no telemetry, no auto-update.
+- Lightweight: no database, no chat history on disk, no telemetry.
 
 ## Download
 
@@ -40,11 +42,11 @@ If you do not want to trust a prebuilt installer, you can build it yourself from
 ## Usage
 
 1. Open the app.
-2. **TikTok:** enter the username of someone who is live (with or without @, or paste the live link), then click **Connect**.
-3. **YouTube:** enter a live link (watch, `youtu.be`, `/live/`), a video ID, or an `@handle` / channel link, then click **Connect**.
+2. **TikTok:** enter the username of someone who is live (with or without @, or paste the live link), then click **Hubungkan** (Connect).
+3. **YouTube:** enter a live link (watch, `youtu.be`, `/live/`), a video ID, or an `@handle` / channel link, then click **Hubungkan** (Connect).
    For a handle or channel, the app looks for the stream that is currently live on that channel.
 
-Once connected, the input field turns into a status row. Click **Putus** (Disconnect) on the platform you want to stop.
+Once connected, the input field turns into a status row. Click **Putuskan** (Disconnect) on the platform you want to stop.
 (The interface is currently in Indonesian.)
 
 ### Shortcuts
@@ -57,15 +59,11 @@ Once connected, the input field turns into a status row. Click **Putus** (Discon
 With click-through on, the mouse passes through the overlay so it does not get in the way of your game. The overlay
 cannot be clicked at that point, so turn it off again with Ctrl+Shift+C or from the tray menu (right-click the icon).
 
-### Settings (gear icon)
+### Settings
 
-- Opacity and text size
-- Full view or comments only
-- Hide profile pictures (on by default, saves memory)
-- Gift level and team (heart) badges, join / follow / share notifications
-- Comment source marker: text (TT / YT) or TikTok / YouTube logo
-- Disable animations and GPU acceleration (for weak GPUs, requires restart)
-- TikTok and YouTube connection diagnostics, plus memory usage info
+Settings are grouped into **Aplikasi** (appearance, comments, window), **Siaran** (OBS overlay, phone monitor), and
+**Sistem** (connection, performance, updates, diagnostics). On a low-end PC, turn on *Performa > Hemat memori* to disable
+animations and profile pictures everywhere at once.
 
 Position, size, and all settings are saved automatically.
 
@@ -75,7 +73,7 @@ The app window itself is not transparent and contains buttons and settings, so i
 stream. Instead the app provides a separate overlay page for an OBS **Browser Source**: transparent background, comment
 list only, no buttons.
 
-1. Open Settings (gear icon) and tick **Overlay untuk OBS**. The URL appears below it; click **Salin URL**.
+1. Open *Pengaturan > Overlay OBS*, turn on **Aktifkan overlay**, then click **Salin alamat** (copy address).
 2. In OBS: **Sources, Add, Browser**, paste the URL, and set the width and height (for example 500 x 700). OBS Browser
    Sources are transparent by default.
 3. Connect TikTok and/or YouTube in the app as usual. Comments show up in OBS.
@@ -83,20 +81,12 @@ list only, no buttons.
 Shown: TikTok and YouTube comments (including YouTube Super Chats, members, and gifts), TikTok gifts, and follow and share
 notifications. Join notifications are not shown.
 
-Adjust the look with parameters at the end of the URL, separated by `&`:
+The look is set on the same page and changes in OBS immediately, without touching the URL: bubble style (dark, light, glass,
+gradient, outline, neon, or none), color, opacity, maximum width, entry animation (pop, bounce, slide, rise, flip, fade, or
+off) and its duration, side, text size, number of comments, auto-hide, and which items to show.
 
-| Parameter | Meaning | Default |
-|---|---|---|
-| `size=24` | font size (px, 8-120) | 22 |
-| `lines=8` | maximum number of rows (1-50) | 8 |
-| `fade=30` | comments disappear after 30 seconds (0 = never) | 0 |
-| `tag=auto` | source tag: `auto` (shown when both platforms are active), `on`, `off` | auto |
-| `tagstyle=logo` | shape of the source tag: `text` (TT / YT) or `logo` (TikTok / YouTube logo) | text |
-| `bg=1` | rows get a semi-transparent dark background | 0 |
-| `align=top` | list sticks to the top (default: bottom) | bottom |
-| `badges=0` | hide the gift level and team badges | 1 |
-
-Example: `http://127.0.0.1:38457/overlay?token=...&size=26&lines=6&fade=40&bg=1`
+URLs from older versions with parameters (`size`, `lines`, `fade`, `tag`, `tagstyle`, `bg`, `align`, `badges`) still work, and
+those parameters override the app settings. Remove them to control everything from the app.
 
 Notes:
 - The app must stay open on the same computer as OBS. If you close the app, the comments disappear from the stream.
@@ -104,7 +94,16 @@ Notes:
   URL on a screen you broadcast. The server does not run unless you tick the option.
 - **All comments are shown as they are, with no filter.** Rude comments or spam will be visible to your viewers.
 - Default port 38457; if it is in use the app tries the next ones (the URL in Settings is always the current one).
-- After OBS reloads the source, the last few comments appear again (the app keeps the last 60 rows in memory).
+- After OBS reloads the source, the last few comments appear again (the app keeps the last 200 rows in memory).
+
+## Phone monitor
+
+1. Connect the phone and the computer to the same WiFi.
+2. Open *Pengaturan > Pantau lewat HP* and turn it on. If Windows shows a Firewall prompt, allow private networks.
+3. Scan the QR code with the phone's camera.
+
+The page is read-only, and only devices on the local network with the code in the address can open it. The connection is not
+encrypted (HTTP), so use it on your home WiFi rather than public WiFi.
 
 ## Notes per platform
 
@@ -114,8 +113,10 @@ Notes:
 - Optional: set a Euler Stream API key in Settings (or the `EULER_API_KEY` environment variable) to reduce rate limiting.
 - TikTok's built-in emoji are sent as text codes such as `[laughcry]`. The app replaces them with the closest Unicode emoji
   (the original artwork only exists inside the TikTok app, so the look is not identical). Unknown codes are left as-is and
-  listed in the *TikTok connection diagnostics*. To add one, edit `src/shared/tiktokEmoji.ts` (one line per code).
+  listed in *Pengaturan > Diagnostik*. To add one, edit `src/shared/tiktokEmoji.ts` (one line per code).
   Creator emotes that come with an image are shown as images.
+- TikTok does not send every comment to outside apps: some are held back by TikTok's own filters, especially in busy
+  streams. This app cannot show those.
 - TikTok "Total" is an estimate: unique viewers detected (joins, comments, likes, gifts) since Connect, at least as
   large as the peak viewer count.
 
@@ -136,10 +137,10 @@ Notes:
 
 ## Troubleshooting
 
-- **No TikTok numbers or comments:** open Settings, *Diagnostik koneksi TikTok*. If "Pesan WebSocket masuk" is 0, the
+- **No TikTok numbers or comments:** open *Pengaturan > Diagnostik*. If "Data masuk dari TikTok" is 0, the
   connection is open but TikTok sends no data (usually rate limiting); set a Euler API key or wait a few minutes. If
-  messages arrive but the numbers stay at 0, check "Event terdecode" and "Error terakhir".
-- **YouTube numbers look wrong or empty:** open *Diagnostik YouTube*, click **Buat laporan**, and attach the text when you
+  data arrives but comments do not show, click **Salin** under Laporan lengkap and attach it to your report.
+- **YouTube numbers look wrong or empty:** open *Pengaturan > Diagnostik*, click **Buat laporan**, and attach the text when you
   report an issue. It lists the numeric fields YouTube actually sends.
 - **App will not open (Windows):**
   1. Close every `Live Comment Overlay` and `electron` process in Task Manager and try again.

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Comment Overlay: komentar TikTok dan YouTube Live di atas game</title>
+<meta name="description" content="Aplikasi Windows gratis untuk membaca komentar TikTok Live dan YouTube Live di atas game, menampilkannya di OBS, dan memantaunya dari HP.">
+<meta name="theme-color" content="#a5d8ff">
+<link rel="canonical" href="https://masajie12.github.io/live-comment-overlay/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
+<meta property="og:url" content="https://masajie12.github.io/live-comment-overlay/">
+<meta property="og:title" content="Live Comment Overlay">
+<meta property="og:description" content="Baca komentar TikTok dan YouTube Live tanpa keluar dari game. Gratis untuk Windows.">
+<meta property="og:image" content="https://masajie12.github.io/live-comment-overlay/img/bagikan.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap">
+<link rel="stylesheet" href="overlay/badges.css">
+<link rel="stylesheet" href="overlay/feed.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<a class="skip" href="#isi">Lewati ke isi</a>
+
+<header class="scene">
+  <nav class="bar wrap" aria-label="Utama">
+    <a class="brand" href="./"><img src="img/icon.png" width="36" height="36" alt="">Live Comment Overlay</a>
+    <a href="#cara">Cara pakai</a>
+    <a href="#tanya">Tanya jawab</a>
+    <a href="https://github.com/MasAjie12/live-comment-overlay">GitHub</a>
+  </nav>
+
+  <div class="stage">
+  <svg class="land" viewBox="0 0 1600 420" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#7fbfe8" d="M0 190 210 70l130 90L560 20l250 180 170-90 230 110 180-100 210 90v220H0z"/>
+    <path fill="#4fa97c" d="M0 230c220-90 430-70 640 0s470 50 660-10 240-30 300-10v210H0z"/>
+    <path fill="#2f8a62" d="M0 310c260-70 520-50 800 0s560 20 800-30v140H0z"/>
+    <g fill="#1d6a4b"><path d="m120 330 38-110 38 110zM190 335l28-82 28 82zM1380 320l42-122 42 122zM1460 325l30-88 30 88z"/></g>
+  </svg>
+  <div class="hero wrap">
+    <div class="pitch">
+      <h1>Baca komentar live tanpa keluar dari game</h1>
+      <p>Komentar TikTok dan YouTube tampil di satu jendela kecil di atas game kamu. Bisa juga dipasang di OBS dan dipantau dari HP.</p>
+      <a class="get" data-download href="https://github.com/MasAjie12/live-comment-overlay/releases/latest">Unduh untuk Windows</a>
+      <p class="meta" data-meta>Gratis, untuk Windows 10 dan 11 (64-bit)</p>
+      <p class="meta" data-phone hidden>Aplikasinya untuk komputer Windows. Buka halaman ini di komputermu untuk memasangnya.</p>
+    </div>
+    <div class="play">
+      <div id="feed" role="log" aria-label="Contoh komentar di overlay"></div>
+    </div>
+  </div>
+  </div>
+
+  <form class="try" id="try">
+    <div class="wrap">
+      <div class="say">
+        <label for="say">Coba tulis komentar</label>
+        <div><input id="say" maxlength="140" autocomplete="off" placeholder="Halo kak, semangat live-nya!"><button>Kirim</button></div>
+      </div>
+      <fieldset id="bubble"><legend>Bubble</legend></fieldset>
+      <fieldset id="anim"><legend>Animasi</legend></fieldset>
+    </div>
+  </form>
+</header>
+
+<main id="isi">
+  <section class="wrap screens">
+    <h2>Satu live, tampil di tiga tempat</h2>
+    <div class="trio">
+      <figure>
+        <img src="img/aplikasi.webp" width="800" height="1440" loading="lazy" alt="Jendela aplikasi berisi komentar TikTok dan YouTube, jumlah penonton, dan gift terbaru">
+        <figcaption><h3>Di layar kamu</h3><p>Jendelanya selalu di atas game. Tekan Ctrl+Shift+C supaya klik mouse menembus ke game.</p></figcaption>
+      </figure>
+      <figure>
+        <img src="img/pengaturan-overlay.webp" width="800" height="1440" loading="lazy" alt="Pengaturan overlay OBS dengan pratinjau, pilihan bubble, warna, dan panjang maksimal">
+        <figcaption><h3>Di siaran, lewat OBS</h3><p>Pilih bubble dan animasinya sambil melihat pratinjau. Salin satu alamat ke Browser Source, selesai.</p></figcaption>
+      </figure>
+      <figure>
+        <img src="img/hp.webp" width="750" height="1520" loading="lazy" alt="Halaman pantau komentar di browser HP">
+        <figcaption><h3>Di HP</h3><p>Pindai kode QR dari HP di WiFi yang sama. Tidak perlu memasang apa pun di HP.</p></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="facts">
+    <div class="wrap">
+      <h2>Yang ikut terbaca selain komentar</h2>
+      <dl>
+        <div><dt>Level dan love orange <span class="marks" aria-hidden="true"><span class="lv lv-3">27</span><span class="team team-2"><i></i>21</span></span></dt><dd>Level gifter dan level team penonton TikTok tampil di samping namanya.</dd></div>
+        <div><dt>Gift, follow, dan share</dt><dd>Kamu langsung tahu siapa yang perlu disapa.</dd></div>
+        <div><dt>Super Chat dan member baru</dt><dd>Dari YouTube, lengkap dengan nominalnya.</dd></div>
+        <div><dt>Penonton dan like</dt><dd>Dihitung terpisah untuk TikTok dan YouTube, walau keduanya tersambung bersamaan.</dd></div>
+      </dl>
+      <h2>Dibuat supaya tidak mengganggu live</h2>
+      <dl>
+        <div><dt>Tersambung ulang sendiri</dt><dd>Kalau koneksi TikTok macet, aplikasi menyambung lagi tanpa kamu klik apa pun.</dd></div>
+        <div><dt>Mode hemat</dt><dd>Satu tombol mematikan animasi dan foto profil untuk komputer berspesifikasi rendah.</dd></div>
+        <div><dt>Pembaruan satu klik</dt><dd>Versi baru diperiksa otomatis, lalu diunduh dan dipasang dari dalam aplikasi.</dd></div>
+        <div><dt>Tanpa login</dt><dd>Cukup username atau link live. Riwayat chat tidak disimpan ke disk dan tidak ada pelacakan.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="wrap how" id="cara">
+    <h2>Cara pakai</h2>
+    <ol>
+      <li><h3>Pasang aplikasinya</h3><p>Buka file yang sudah diunduh. Tidak perlu izin admin.</p></li>
+      <li><h3>Isi username atau link live</h3><p>Username untuk TikTok, link atau @handle untuk YouTube. Boleh salah satu, boleh dua-duanya.</p></li>
+      <li><h3>Klik Hubungkan</h3><p>Komentar mulai masuk. Overlay OBS dan halaman HP dinyalakan dari Pengaturan.</p></li>
+    </ol>
+    <aside>
+      <h3>Kalau Windows menampilkan peringatan</h3>
+      <p>Installer ini belum memakai sertifikat berbayar, jadi SmartScreen bisa menulis “Windows protected your PC”. Klik <b>More info</b>, lalu <b>Run anyway</b>. Untuk memastikan filenya asli, cocokkan checksum SHA-256 di <a href="https://github.com/MasAjie12/live-comment-overlay/releases/latest">halaman rilis</a>.</p>
+    </aside>
+  </section>
+
+  <section class="wrap faq" id="tanya">
+    <h2>Tanya jawab</h2>
+    <div>
+      <details><summary>Apakah benar gratis?</summary><p>Ya. Semua fiturnya gratis dan kode sumbernya terbuka dengan lisensi MIT. Kalau terbantu, kamu bisa <a href="https://sociabuzz.com/masaji12/tribe">mendukung pembuatnya</a>.</p></details>
+      <details><summary>Apakah semua komentar TikTok pasti tampil?</summary><p>Semua yang dikirim TikTok ke aplikasi akan tampil. TikTok sendiri menahan sebagian komentar, terutama di live yang ramai, dan komentar itu tidak bisa dibaca aplikasi luar mana pun.</p></details>
+      <details><summary>Apakah bisa di atas game fullscreen?</summary><p>Bisa untuk mode borderless atau windowed. Game fullscreen eksklusif biasanya tidak bisa ditimpa jendela lain.</p></details>
+      <details><summary>Apakah penonton melihat komentar kasar di overlay OBS?</summary><p>Ya. Komentar tampil apa adanya karena belum ada penyaring kata.</p></details>
+      <details><summary>Apakah ada untuk Mac atau Android?</summary><p>Aplikasinya hanya untuk Windows. HP bisa dipakai memantau lewat browser selama aplikasinya terbuka di komputer.</p></details>
+      <details><summary>Apakah ini aplikasi resmi TikTok atau YouTube?</summary><p>Bukan. Aplikasi ini memakai library tidak resmi untuk membaca data live, yang dapat bertentangan dengan ketentuan layanan platform dan bisa berhenti bekerja bila platform mengubah sistemnya.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <h2>Siap untuk live berikutnya?</h2>
+    <a class="get" data-download href="https://github.com/MasAjie12/live-comment-overlay/releases/latest">Unduh untuk Windows</a>
+    <p class="meta" data-meta>Gratis, untuk Windows 10 dan 11 (64-bit)</p>
+    <ul>
+      <li><a href="https://github.com/MasAjie12/live-comment-overlay/releases">Semua versi</a></li>
+      <li><a href="https://github.com/MasAjie12/live-comment-overlay/issues">Laporkan masalah</a></li>
+      <li><a href="https://discord.gg/E6PY8bBGnT">Discord</a></li>
+      <li><a href="https://www.tiktok.com/@masajie12">TikTok</a></li>
+      <li><a href="https://sociabuzz.com/masaji12/tribe">Dukung pembuat</a></li>
+    </ul>
+    <p class="legal">Dibuat oleh AS GAME. Tidak berafiliasi dengan TikTok maupun YouTube. Nama dan logonya milik pemiliknya masing-masing.</p>
+  </div>
+</footer>
+</body>
+</html>

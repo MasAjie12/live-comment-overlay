@@ -1,3 +1,5 @@
+import type { ObsConfig } from './obs'
+
 export type Platform = 'tiktok' | 'youtube'
 
 export type ConnState =
@@ -86,6 +88,10 @@ export interface Diag {
   /** jumlah pesan terdecode per tipe (mis. WebcastChatMessage) */
   events: Record<string, number>
   lastError?: string
+  /** nasib setiap komentar: diterima, ditampilkan, ganda (dibuang), kosong, dan gagal didecode library */
+  chat: { received: number; shown: number; duplicate: number; empty: number; undecoded: number }
+  /** berapa kali berhasil menyambung ulang */
+  reconnects: number
   /** lokasi field tempat level gifter terbaca (kosong = belum pernah terbaca) */
   levelSource?: string
   /** tipe:nilai mentah payGrade.level (untuk pencocokan) */
@@ -120,6 +126,9 @@ export interface Settings {
   /** Input terakhir untuk YouTube: link live, video ID, atau @handle */
   youtubeInput: string
   mode: 'full' | 'compact'
+  theme: 'dark' | 'light'
+  /** Bentuk komentar di aplikasi: bubble, atau baris ringkas */
+  chatStyle: 'bubble' | 'compact'
   opacity: number
   fontSize: number
   hideAvatars: boolean
@@ -133,6 +142,14 @@ export interface Settings {
   overlayEnabled: boolean
   /** Token acak untuk URL overlay (dibuat otomatis oleh aplikasi) */
   overlayToken?: string
+  /** Tampilan overlay OBS (diatur dari Pengaturan, langsung berlaku di OBS) */
+  obs: ObsConfig
+  /** Aktifkan halaman pemantau untuk HP di jaringan WiFi yang sama */
+  mobileEnabled: boolean
+  /** Kode acak untuk alamat halaman HP (dibuat otomatis oleh aplikasi) */
+  mobileToken?: string
+  /** Periksa versi baru di GitHub Releases saat aplikasi dibuka */
+  autoCheckUpdate: boolean
   /** Notifikasi di bawah komentar */
   showJoin: boolean
   showFollow: boolean
@@ -145,14 +162,27 @@ export interface Settings {
   signApiKey?: string
 }
 
-/** Status server overlay OBS */
-export interface OverlayInfo {
+/** Status server lokal (overlay OBS atau halaman HP) */
+export interface ServerInfo {
   enabled: boolean
-  /** URL lengkap untuk dimasukkan ke Browser Source di OBS */
-  url?: string
-  /** jumlah halaman overlay yang sedang terhubung */
+  /** Alamat lengkap. Halaman HP bisa punya beberapa alamat bila komputer terhubung ke beberapa jaringan */
+  urls: string[]
+  /** jumlah halaman yang sedang terhubung */
   clients: number
   error?: string
+}
+
+export interface UpdateState {
+  status: 'idle' | 'checking' | 'latest' | 'available' | 'downloading' | 'ready' | 'installing' | 'error' | 'unsupported'
+  current: string
+  latest?: string
+  notes?: string
+  publishedAt?: string
+  /** ukuran installer (byte) */
+  size?: number
+  /** 0-100 */
+  progress: number
+  message?: string
 }
 
 export interface OverlayApi {
@@ -167,8 +197,18 @@ export interface OverlayApi {
   getDiag(): Promise<Diag>
   /** Laporan diagnostik YouTube (teks) untuk mencari field total penonton */
   getYoutubeReport(): Promise<string>
-  /** Status server overlay OBS (alamat URL, jumlah koneksi, error) */
-  getOverlayInfo(): Promise<OverlayInfo>
+  getOverlayInfo(): Promise<ServerInfo>
+  getMobileInfo(): Promise<ServerInfo>
+  /** Kirim beberapa komentar contoh ke overlay OBS */
+  testOverlay(): Promise<void>
+  /** Ganti kode alamat halaman HP; perangkat lama langsung terputus */
+  resetMobileToken(): Promise<ServerInfo>
+  copyText(text: string): Promise<void>
+  getUpdate(): Promise<UpdateState>
+  checkUpdate(): Promise<UpdateState>
+  downloadUpdate(): Promise<UpdateState>
+  installUpdate(): Promise<UpdateState>
+  onUpdate(cb: (s: UpdateState) => void): () => void
   restart(): Promise<void>
   quit(): Promise<void>
   /** Buka link di browser. Hanya link yang terdaftar di shared/links.ts yang diizinkan */
@@ -177,4 +217,21 @@ export interface OverlayApi {
   onBatch(cb: (b: Batch) => void): () => void
   onStatus(cb: (s: StatusPayload) => void): () => void
   onClickThrough(cb: (on: boolean) => void): () => void
+}
+
+/** Satu baris yang dikirim ke halaman overlay OBS dan halaman HP */
+export interface FeedRow {
+  id: string
+  /** waktu baris dibuat (ms); dipakai halaman untuk menghitung "hilang otomatis" */
+  t: number
+  platform: Platform
+  kind: 'chat' | 'follow' | 'share' | 'gift'
+  nick: string
+  user: string
+  text: string
+  avatar?: string
+  parts?: ChatPart[]
+  paid?: PaidInfo
+  level?: number
+  team?: number
 }

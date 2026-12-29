@@ -1,22 +1,40 @@
 import type { BrowserWindow } from 'electron'
 import type { Batch, ChatItem, ChatPart, ConnState, Diag, EventItem, EventKind, GiftItem, Stats, StatusPayload } from '../shared/types'
 import { convertTikTokEmoji } from '../shared/tiktokEmoji'
-import { publishBatch } from './bus'
+import { publishBatch, publishStatus } from './bus'
 import { loadSettings } from './settings'
 
-const MAX_PENDING_CHATS = 100
+const MAX_PENDING_CHATS = 500
 const MAX_PENDING_EVENTS = 20
-const FLUSH_MS = 400
-const MAX_ATTEMPTS = 8
+const FLUSH_MS = 250
 const SEEN_CAP = 100_000
+/** msgId terakhir yang diingat untuk membuang pesan ganda (riwayat dikirim ulang setiap kali menyambung) */
+const MSG_ID_CAP = 5000
+
+/** Percobaan otomatis saat Connect pertama: pengambilan room ID TikTok sering gagal sesaat */
+const FIRST_TRIES = 3
+const MAX_ATTEMPTS = 40
+const MAX_RETRY_DELAY_MS = 60_000
+/** Berapa kali "tidak live" berturut-turut saat menyambung ulang sebelum live dianggap benar-benar berakhir */
+const MAX_OFFLINE_HITS = 8
+const OFFLINE_RETRY_MS = 15_000
+/** Koneksi dianggap stabil setelah selama ini; baru saat itu hitungan percobaan direset */
+const STABLE_MS = 60_000
+/** Tanpa satu pun pesan selama ini berarti koneksi macet (TikTok mengirim data tiap beberapa detik) */
+const STALL_MS = 60_000
+const WATCH_EVERY_MS = 5_000
 const NO_DATA_WARN_MS = 15_000
+/** ControlAction.STREAM_SUSPENDED: siaran terhenti sementara, bukan berakhir */
+const STREAM_SUSPENDED = 4
 
-type Kind = 'chat' | 'like' | 'roomUser' | 'member' | 'social'
-type Src = 'typed' | 'decoded'
+type Kind = 'chat' | 'emote' | 'question' | 'gift' | 'like' | 'roomUser' | 'member' | 'social'
 
-/** Nama pesan protobuf yang terbukti masuk (lihat Diagnostik) -> jenis event */
-const DECODED_TO_KIND: Record<string, Kind> = {
+/** Nama pesan protobuf dari TikTok -> jenis event */
+const KIND_OF: Record<string, Kind> = {
   WebcastChatMessage: 'chat',
+  WebcastEmoteChatMessage: 'emote',
+  WebcastQuestionNewMessage: 'question',
+  WebcastGiftMessage: 'gift',
   WebcastLikeMessage: 'like',
   WebcastRoomUserSeqMessage: 'roomUser',
   WebcastMemberMessage: 'member',
@@ -30,17 +48,23 @@ function normalizeUsername(input: string): string {
   return u.replace(/^@+/, '').trim()
 }
 
-function friendlyError(e: any): { state: ConnState; message: string } {
+function friendlyError(e: any): { state: ConnState; message: string; retry?: boolean } {
   const text = `${e?.name ?? ''} ${e?.message ?? e ?? ''}`
   if (/UserOffline|offline|not live|LIVE has ended|isn't online|is not online|not currently live/i.test(text))
     return { state: 'offline', message: 'Akun ini sedang tidak live.' }
   if (/rate.?limit|429|too many/i.test(text))
     return { state: 'error', message: 'Terlalu banyak permintaan. Tunggu beberapa menit lalu coba lagi, atau isi API key di Pengaturan.' }
+  if (/retrieve room id|SIGI_STATE|captcha/i.test(text))
+    return {
+      state: 'error',
+      retry: true,
+      message: 'TikTok belum memberikan data live akun ini. Periksa username dan pastikan akunnya sedang live, lalu coba lagi sebentar lagi.'
+    }
   if (/not found|doesn't exist|does not exist|user_not_found|invalid.*(user|username)/i.test(text))
     return { state: 'error', message: 'Username tidak ditemukan. Periksa penulisannya.' }
   if (/ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|network|timeout|fetch failed/i.test(text))
-    return { state: 'error', message: 'Tidak ada koneksi internet atau TikTok tidak bisa dijangkau.' }
-  return { state: 'error', message: `Gagal terhubung: ${String(e?.message ?? e).slice(0, 120)}` }
+    return { state: 'error', retry: true, message: 'Tidak ada koneksi internet atau TikTok tidak bisa dijangkau.' }
+  return { state: 'error', retry: true, message: `Gagal terhubung: ${String(e?.message ?? e).slice(0, 120)}` }
 }
 
 /** Ambil string pertama yang tidak kosong dari daftar nama field kandidat */
@@ -106,7 +130,6 @@ function userOf(d: any) {
   return { id, user, nick, avatar: avatarOf(d) }
 }
 
-/** Nilai level yang masuk akal (level gifter TikTok berkisar 1 sampai sekitar 100) */
 /** Ubah number/bigint/string/objek Long ({low, high}) menjadi number */
 const toNum = (n: unknown): number => {
   if (n && typeof n === 'object') {
@@ -246,7 +269,7 @@ interface BuiltChat {
 
 /**
  * Susun isi komentar TikTok: kode emoji bawaan [xxx] diganti emoji Unicode, dan emote bergambar
- * (field `emotes`) disisipkan sebagai gambar pada posisinya (placeInComment).
+ * (field `emotes`) disisipkan sebagai gambar pada posisinya (index).
  */
 function buildChat(raw: string, emotes: any): BuiltChat {
   const items: { at: number; url: string; alt: string }[] = []
@@ -254,7 +277,8 @@ function buildChat(raw: string, emotes: any): BuiltChat {
     for (const e of emotes) {
       const url = emoteImage(e)
       if (!url) continue
-      const at = toNum(e?.placeInComment ?? e?.place_in_comment)
+      const pos = e?.index ?? e?.placeInComment
+      const at = pos === undefined ? NaN : toNum(pos)
       items.push({
         at: Number.isFinite(at) ? Math.max(0, Math.min(at, raw.length)) : raw.length,
         url,
@@ -294,13 +318,29 @@ function buildChat(raw: string, emotes: any): BuiltChat {
   return { text: text.trim(), parts, ...agg, emoteCount: items.length }
 }
 
-const emptyDiag = (): Omit<Diag, 'state'> => ({ wsMessages: 0, events: {}, fields: {}, notif: {} })
+const emptyDiag = (): Omit<Diag, 'state'> => ({
+  wsMessages: 0,
+  events: {},
+  fields: {},
+  notif: {},
+  chat: { received: 0, shown: 0, duplicate: 0, empty: 0, undecoded: 0 },
+  reconnects: 0
+})
+
+/** Memuat library saat dibutuhkan saja agar RAM saat idle tetap kecil. Bisa diganti di pengujian. */
+const loadConnector = async (): Promise<any> => (await import('tiktok-live-connector')).TikTokLiveConnection
 
 export class TikTokService {
   private conn: any = null
   private flushTimer: NodeJS.Timeout | null = null
   private reconnectTimer: NodeJS.Timeout | null = null
   private watchdog: NodeJS.Timeout | null = null
+  private connectedAt = 0
+  private lastFrameAt = 0
+  private everConnected = false
+  private offlineHits = 0
+  private roomId = ''
+  private msgIds = new Set<string>()
   private runId = 0
   private seq = 0
   private attempts = 0
@@ -317,11 +357,12 @@ export class TikTokService {
   private statsDirty = false
   private seen = new Set<string>()
   private diag = emptyDiag()
-  /** Sumber data yang dipakai per jenis event (event bernama atau decodedData) */
-  private claimed: Partial<Record<Kind, Src>> = {}
   private giftMap = new Map<number, { name: string; diamonds: number }>()
 
-  constructor(private getWindow: () => BrowserWindow | null) {}
+  constructor(
+    private getWindow: () => BrowserWindow | null,
+    private loadLib: () => Promise<any> = loadConnector
+  ) {}
 
   /* ---------- API publik ---------- */
 
@@ -337,7 +378,15 @@ export class TikTokService {
     this.username = username
     this.manualStop = false
     this.attempts = 0
-    await this.start(false)
+    this.offlineHits = 0
+    this.everConnected = false
+    this.roomId = ''
+    await this.start()
+  }
+
+  /** Dipanggil saat komputer bangun dari sleep: koneksi lama pasti sudah mati */
+  onResume(): void {
+    if (this.state === 'connected') this.dropAndReconnect('komputer bangun dari sleep')
   }
 
   disconnect(): void {
@@ -360,6 +409,7 @@ export class TikTokService {
       events: { ...this.diag.events },
       fields: { ...this.diag.fields },
       notif: { ...this.diag.notif },
+      chat: { ...this.diag.chat },
       emoji: this.diag.emoji && { ...this.diag.emoji, unknown: { ...this.diag.emoji.unknown } },
       team: this.diag.team && { ...this.diag.team, samples: [...this.diag.team.samples], badgeSamples: [...this.diag.team.badgeSamples] }
     }
@@ -367,21 +417,13 @@ export class TikTokService {
 
   /* ---------- Koneksi ---------- */
 
-  private async start(isRetry: boolean): Promise<void> {
+  private async start(): Promise<void> {
     const myRun = ++this.runId
-    this.setStatus(
-      isRetry ? 'reconnecting' : 'connecting',
-      isRetry ? `Menyambung ulang (percobaan ${this.attempts})…` : undefined
-    )
+    if (this.everConnected) this.setStatus('reconnecting', `Menyambung ulang (percobaan ${this.attempts})…`)
+    else this.setStatus('connecting', this.attempts ? `Mencoba lagi (${this.attempts + 1}/${FIRST_TRIES})…` : undefined)
 
     try {
-      // Dimuat saat dibutuhkan saja agar RAM saat idle tetap kecil
-      const mod: any = await import('tiktok-live-connector')
-      const Ctor =
-        mod.TikTokLiveConnection ??
-        mod.default?.TikTokLiveConnection ??
-        mod.WebcastPushConnection ??
-        mod.default?.WebcastPushConnection
+      const Ctor = await this.loadLib()
       if (!Ctor) throw new Error('Library tiktok-live-connector tidak dikenali')
       if (myRun !== this.runId) return
 
@@ -392,36 +434,48 @@ export class TikTokService {
       this.conn = c
       this.bind(c, myRun)
 
-      const st = await c.connect()
+      // Saat menyambung ulang, pakai room ID yang sudah diketahui: mengambilnya lagi lambat dan sering gagal.
+      // Setelah dua kali gagal, room ID dicari ulang karena host mungkin memulai live baru.
+      const known = this.everConnected && this.attempts <= 2 && this.roomId ? this.roomId : undefined
+      const st = await c.connect(known)
       if (myRun !== this.runId) {
-        try { c.disconnect() } catch { /* */ }
+        try { void Promise.resolve(c.disconnect()).catch(() => undefined) } catch { /* */ }
         return
       }
-      this.diag.roomId = st?.roomId ? String(st.roomId) : undefined
-      this.attempts = 0
+      this.roomId = st?.roomId ? String(st.roomId) : ''
+      this.diag.roomId = this.roomId || undefined
+      if (this.everConnected) this.diag.reconnects++
+      this.everConnected = true
+      this.offlineHits = 0
       this.noDataWarned = false
+      this.connectedAt = this.lastFrameAt = Date.now()
       this.setStatus('connected')
       this.startFlush()
-      this.startWatchdog(myRun)
+      this.startWatchdog()
     } catch (e: any) {
       if (myRun !== this.runId) return
-      console.error('[tiktok] gagal connect:', e)
+      console.error('[tiktok] gagal connect:', e?.message ?? e)
       this.diag.lastError = String(e?.message ?? e).slice(0, 200)
       this.teardown()
       const f = friendlyError(e)
-      if (isRetry && f.state !== 'offline' && !this.manualStop) {
-        this.scheduleReconnect()
+      if (!this.everConnected) {
+        if (f.retry && this.attempts + 1 < FIRST_TRIES) {
+          this.attempts++
+          this.setStatus('connecting', `Belum berhasil, mencoba lagi (${this.attempts + 1}/${FIRST_TRIES})…`)
+          this.retryIn(2500)
+        } else this.setStatus(f.state, f.message)
         return
       }
-      this.setStatus(f.state, f.message)
+      if (f.state === 'offline') return this.waitForHost()
+      this.scheduleReconnect()
     }
   }
 
   private bind(c: any, myRun: number): void {
     const alive = () => myRun === this.runId
     // Setiap handler dibungkus agar error di dalamnya tidak hilang diam-diam
-    const on = (name: string, fn: (...a: any[]) => void) =>
-      c.on(name, (...a: any[]) => {
+    const on = (target: any, name: string, fn: (...a: any[]) => void) =>
+      target.on(name, (...a: any[]) => {
         if (!alive()) return
         try {
           fn(...a)
@@ -431,122 +485,154 @@ export class TikTokService {
         }
       })
 
-    // Penghitung diagnostik: apakah data dari TikTok benar-benar masuk?
-    on('websocketData', () => {
+    on(c, 'websocketData', () => {
       this.diag.wsMessages++
+      this.lastFrameAt = Date.now()
     })
 
-    // chat/like/roomUser/member: dengarkan event bernama DAN decodedData.
-    // Sumber yang pertama berhasil mengekstrak data dipakai, yang lain diabaikan (tanpa duplikat).
-    const dispatch = (kind: Kind, src: Src, d: any) => {
-      const owner = this.claimed[kind]
-      if (owner && owner !== src) return
-      this.recordFields(`${kind}:${src}`, d)
-      if (kind === 'chat') this.recordBadgeShape(d)
-      if (this.extract(kind, d) && !owner) this.claimed[kind] = src
-    }
-    for (const kind of ['chat', 'like', 'roomUser', 'member'] as Kind[]) {
-      on(kind, (d) => dispatch(kind, 'typed', d))
-    }
-    on('decodedData', (name: any, data: any) => {
+    // Komentar yang gagal didecode dilewati library tanpa pemberitahuan; hitung agar terlihat di Diagnostik
+    on(c, 'websocketConnected', (ws: any) => {
+      if (typeof ws?.on !== 'function') return
+      on(ws, 'protoMessageFetchResult', (r: any) => {
+        for (const m of r?.messages ?? []) {
+          if (m?.method === 'WebcastChatMessage' && !m.decodedData) this.diag.chat.undecoded++
+        }
+      })
+    })
+
+    // Semua pesan diambil dari satu sumber (decodedData), jadi tidak ada pesan yang tertukar atau terlewat
+    on(c, 'decodedData', (name: any, data: any) => {
       const k = String(name)
       const ev = this.diag.events
       if (k in ev) ev[k]++
       else if (Object.keys(ev).length < 40) ev[k] = 1
-      const kind = DECODED_TO_KIND[k]
-      if (kind) dispatch(kind, 'decoded', data?.data ?? data)
-    })
-
-    on('gift', (d) => {
-      this.recordFields('gift:typed', d)
-      this.recordFields('gift.gift', d?.gift)
-      const g = d?.gift ?? d?.giftDetails
-      const type = firstNum(g, ['type', 'giftType']) ?? firstNum(d, ['giftType'])
-      const repeatEnd = d?.repeatEnd === true || d?.repeatEnd === 1
-      // type 1 = gift beruntun (streak): tampilkan hanya saat streak selesai
-      if (type === 1 && !repeatEnd) return
-      const u = userOf(d)
-      this.markSeen(u.id)
-      const count = Number(d?.repeatCount ?? 1) || 1
-      const giftId = Number(d?.giftId ?? g?.id)
-      const cached = this.giftMap.get(giftId)
-      const name =
-        firstString(g, ['name', 'giftName', 'describe']) ??
-        firstString(d, ['giftName']) ??
-        cached?.name ??
-        `Gift #${Number.isFinite(giftId) ? giftId : '?'}`
-      const per = firstNum(g, ['diamondCount', 'diamond_count']) ?? firstNum(d, ['diamondCount']) ?? cached?.diamonds ?? 0
-      // simpan nama untuk pesan berikutnya yang tidak membawa detail gift
-      if (Number.isFinite(giftId) && firstString(g, ['name', 'giftName']) && this.giftMap.size < 2000) {
-        this.giftMap.set(giftId, { name, diamonds: per })
+      const kind = KIND_OF[k]
+      if (!kind) return
+      const d = data?.data ?? data
+      if (this.isDuplicate(d)) {
+        if (kind === 'chat') this.diag.chat.duplicate++
+        return
       }
-      this.gifts.push({ id: ++this.seq, user: u.user, nick: u.nick || u.user, gift: name, count, diamonds: per * count })
-      if (this.gifts.length > 30) this.gifts.splice(0, this.gifts.length - 30)
+      this.recordFields(kind, d)
+      if (kind === 'chat') this.recordBadgeShape(d)
+      this.extract(kind, d)
     })
 
-    on('streamEnd', () => {
-      this.manualStop = true
-      this.flush()
-      this.teardown()
-      this.setStatus('ended', 'Live telah berakhir.')
-    })
-
-    on('disconnected', () => {
-      if (this.manualStop) return
-      if (this.state === 'connected') {
+    on(c, 'streamEnd', (info: any) => {
+      if (toNum(info?.action) === STREAM_SUSPENDED) {
         this.flush()
         this.teardown()
-        this.scheduleReconnect()
+        this.waitForHost()
+        return
       }
+      this.finish()
     })
 
-    on('error', (e: any) => {
+    on(c, 'disconnected', () => {
+      if (!this.manualStop && this.state === 'connected') this.dropAndReconnect('koneksi ditutup TikTok')
+    })
+
+    on(c, 'error', (e: any) => {
       const msg = e?.info ?? e?.exception?.message ?? e?.message ?? String(e)
       this.diag.lastError = `error: ${String(msg).slice(0, 180)}`
-      console.error('[tiktok] error event', e)
+      console.error('[tiktok] error event', msg)
     })
   }
 
-  /** Mengembalikan true jika data berhasil diekstrak */
-  private extract(kind: Kind, d: any): boolean {
-    switch (kind) {
-      case 'chat': {
-        const raw = firstString(d, ['comment', 'content', 'text', 'message', 'msg']) ?? ''
-        const built = buildChat(raw, d?.emotes)
-        if (!built.text && !built.parts) return false
-        this.noteEmoji(built, d?.emotes)
-        const u = userOf(d)
-        this.markSeen(u.id)
-        const lv = giftLevelOf(d)
-        const team = teamLevelOf(d)
-        this.noteTeam(d?.user ?? d, team)
-        this.probeLevel(d)
-        if (lv.level && !this.diag.levelSource) this.diag.levelSource = lv.source
-        this.chats.push({ id: ++this.seq, platform: 'tiktok', user: u.user, nick: u.nick || u.user, text: built.text, parts: built.parts, avatar: u.avatar, level: lv.level, team: team.level })
-        if (this.chats.length > MAX_PENDING_CHATS) this.chats.splice(0, this.chats.length - MAX_PENDING_CHATS)
-        return true
+  /** True bila pesan dengan msgId yang sama sudah pernah diproses */
+  private isDuplicate(d: any): boolean {
+    const id = validId(d?.common?.msgId)
+    if (!id) return false
+    if (this.msgIds.has(id)) return true
+    this.msgIds.add(id)
+    if (this.msgIds.size > MSG_ID_CAP) this.msgIds.delete(this.msgIds.values().next().value as string)
+    return false
+  }
+
+  private pushChat(d: any, raw: string, emotes: any): void {
+    this.diag.chat.received++
+    const built = buildChat(raw, emotes)
+    let { text, parts } = built
+    if (!text && !parts) {
+      // Emote tanpa gambar yang bisa dibaca tetap ditampilkan, bukan dibuang
+      if (!Array.isArray(emotes) || !emotes.length) {
+        this.diag.chat.empty++
+        return
       }
+      text = '[emote]'
+    }
+    this.noteEmoji(built, emotes)
+    const u = userOf(d)
+    this.markSeen(u.id)
+    const lv = giftLevelOf(d)
+    const team = teamLevelOf(d)
+    this.noteTeam(d?.user ?? d, team)
+    this.probeLevel(d)
+    if (lv.level && !this.diag.levelSource) this.diag.levelSource = lv.source
+    this.chats.push({ id: ++this.seq, platform: 'tiktok', user: u.user, nick: u.nick || u.user || 'Penonton', text, parts, avatar: u.avatar, level: lv.level, team: team.level })
+    this.diag.chat.shown++
+    if (this.chats.length > MAX_PENDING_CHATS) this.chats.splice(0, this.chats.length - MAX_PENDING_CHATS)
+  }
+
+  private pushGift(d: any): void {
+    this.recordFields('gift.gift', d?.gift)
+    const g = d?.gift ?? d?.giftDetails
+    const type = firstNum(g, ['type', 'giftType']) ?? firstNum(d, ['giftType'])
+    const repeatEnd = d?.repeatEnd === true || toNum(d?.repeatEnd) === 1
+    // type 1 = gift beruntun (streak): tampilkan hanya saat streak selesai
+    if (type === 1 && !repeatEnd) return
+    const u = userOf(d)
+    this.markSeen(u.id)
+    const count = Number(d?.repeatCount ?? 1) || 1
+    const giftId = Number(d?.giftId ?? g?.id)
+    const cached = this.giftMap.get(giftId)
+    const name =
+      firstString(g, ['name', 'giftName', 'describe']) ??
+      firstString(d, ['giftName']) ??
+      cached?.name ??
+      `Gift #${Number.isFinite(giftId) ? giftId : '?'}`
+    const per = firstNum(g, ['diamondCount', 'diamond_count']) ?? firstNum(d, ['diamondCount']) ?? cached?.diamonds ?? 0
+    // simpan nama untuk pesan berikutnya yang tidak membawa detail gift
+    if (Number.isFinite(giftId) && firstString(g, ['name', 'giftName']) && this.giftMap.size < 2000) {
+      this.giftMap.set(giftId, { name, diamonds: per })
+    }
+    this.gifts.push({ id: ++this.seq, user: u.user, nick: u.nick || u.user, gift: name, count, diamonds: per * count })
+    if (this.gifts.length > 30) this.gifts.splice(0, this.gifts.length - 30)
+  }
+
+  private extract(kind: Kind, d: any): void {
+    switch (kind) {
+      case 'chat':
+        return this.pushChat(d, firstString(d, ['content', 'comment', 'text']) ?? '', d?.emotes)
+      case 'emote':
+        return this.pushChat(d, '', d?.emoteList ?? (d?.emote ? [d.emote] : []))
+      case 'question': {
+        const q = d?.data ?? d?.questionDetails
+        return this.pushChat({ user: q?.user }, firstString(q, ['content', 'questionText']) ?? '', undefined)
+      }
+      case 'gift':
+        return this.pushGift(d)
       case 'like': {
         const total = firstNum(d, ['totalLikeCount', 'total_like_count', 'totalLikes', 'total'])
         const inc = firstNum(d, ['likeCount', 'like_count', 'count'])
-        if (total === undefined && inc === undefined) return false
+        if (total === undefined && inc === undefined) return
         if (total !== undefined && total > 0) this.stats.likes = Math.max(this.stats.likes, total)
         else if (inc) this.stats.likes += inc
         this.markSeen(userOf(d).id)
         this.statsDirty = true
-        return true
+        return
       }
       case 'roomUser': {
         const v = firstNum(d, ['viewerCount', 'viewer_count', 'total', 'onlineCount'])
         const tu = firstNum(d, ['totalUser', 'total_user', 'totalViewerCount', 'totalViewers'])
-        if (v === undefined && tu === undefined) return false
+        if (v === undefined && tu === undefined) return
         if (v !== undefined) {
           this.stats.viewers = v
           if (v > this.stats.totalViewers) this.stats.totalViewers = v
         }
         if (tu !== undefined && tu > this.stats.totalViewers) this.stats.totalViewers = tu
         this.statsDirty = true
-        return true
+        return
       }
       case 'social': {
         const u = userOf(d)
@@ -556,16 +642,16 @@ export class TikTokService {
         let ev: EventKind | undefined
         if (/follow/i.test(key) || act === 1) ev = 'follow'
         else if (/share/i.test(key) || act === 3) ev = 'share'
-        if (!ev) return false
+        if (!ev) return
         this.markSeen(u.id)
         this.pushEvent(ev, u)
-        return true
+        return
       }
       case 'member': {
         const mu = userOf(d)
         const id = mu.id
         const mc = firstNum(d, ['memberCount', 'member_count'])
-        if (!id && mc === undefined) return false
+        if (!id && mc === undefined) return
         this.markSeen(id)
         // Notifikasi "bergabung": hanya sekali per user, abaikan pesan keluar
         const act = d?.action
@@ -583,7 +669,7 @@ export class TikTokService {
           if (mc > this.stats.totalViewers) this.stats.totalViewers = mc
           this.statsDirty = true
         }
-        return true
+        return
       }
     }
   }
@@ -726,24 +812,24 @@ export class TikTokService {
     f[label] = Object.keys(d ?? {}).slice(0, 30)
   }
 
-  private startWatchdog(myRun: number): void {
+  /** Awasi koneksi: peringatkan bila belum ada data, dan sambung ulang bila koneksi macet tanpa terputus */
+  private startWatchdog(): void {
     this.stopWatchdog()
-    this.watchdog = setTimeout(() => {
-      if (myRun !== this.runId || this.state !== 'connected') return
-      const got = this.diag.wsMessages + Object.keys(this.diag.events).length
-      if (got === 0) {
+    this.watchdog = setInterval(() => {
+      if (this.state !== 'connected') return
+      const now = Date.now()
+      if (now - this.lastFrameAt > STALL_MS) return this.dropAndReconnect('tidak ada data masuk')
+      if (now - this.connectedAt > STABLE_MS) this.attempts = 0
+      if (!this.noDataWarned && !this.diag.wsMessages && now - this.connectedAt > NO_DATA_WARN_MS) {
         this.noDataWarned = true
-        this.setStatus(
-          'connected',
-          'Terhubung, tetapi belum ada data masuk dari TikTok. Kemungkinan dibatasi (rate limit). Coba isi API key di Pengaturan, atau tunggu beberapa menit.'
-        )
+        this.setStatus('connected', 'Terhubung, tetapi TikTok belum mengirim data. Bila berlanjut, isi API key di Pengaturan > Koneksi.')
       }
-    }, NO_DATA_WARN_MS)
+    }, WATCH_EVERY_MS)
   }
 
   private stopWatchdog(): void {
     if (this.watchdog) {
-      clearTimeout(this.watchdog)
+      clearInterval(this.watchdog)
       this.watchdog = null
     }
   }
@@ -757,18 +843,45 @@ export class TikTokService {
     }
   }
 
+  private dropAndReconnect(reason: string): void {
+    this.diag.lastError = `Terputus: ${reason}`
+    this.flush()
+    this.teardown()
+    this.scheduleReconnect()
+  }
+
   private scheduleReconnect(): void {
     this.attempts += 1
     if (this.attempts > MAX_ATTEMPTS) {
-      this.setStatus('error', 'Koneksi terputus. Klik Connect untuk mencoba lagi.')
+      this.setStatus('error', 'Koneksi terputus. Klik Hubungkan untuk mencoba lagi.')
       return
     }
-    const delay = Math.min(3000 * 2 ** (this.attempts - 1), 30000)
+    const delay = Math.min(2000 * 2 ** (this.attempts - 1), MAX_RETRY_DELAY_MS)
     this.setStatus('reconnecting', `Terputus. Mencoba lagi dalam ${Math.round(delay / 1000)} detik…`)
+    this.retryIn(delay)
+  }
+
+  /** Live terhenti: bisa jadi host hanya terputus sebentar, jadi ditunggu beberapa saat sebelum dinyatakan berakhir */
+  private waitForHost(): void {
+    this.roomId = ''
+    if (++this.offlineHits > MAX_OFFLINE_HITS) return this.finish()
+    this.setStatus('reconnecting', 'Live terhenti. Menunggu host kembali…')
+    this.retryIn(OFFLINE_RETRY_MS)
+  }
+
+  private finish(): void {
+    this.manualStop = true
+    this.flush()
+    this.teardown()
+    this.setStatus('ended', 'Live telah berakhir.')
+  }
+
+  private retryIn(ms: number): void {
+    this.cancelReconnect()
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null
-      if (!this.manualStop) void this.start(true)
-    }, delay)
+      if (!this.manualStop) void this.start()
+    }, ms)
   }
 
   private cancelReconnect(): void {
@@ -786,7 +899,7 @@ export class TikTokService {
     this.conn = null
     if (c) {
       try { c.removeAllListeners?.() } catch { /* */ }
-      try { c.disconnect?.() } catch { /* */ }
+      try { void Promise.resolve(c.disconnect?.()).catch(() => undefined) } catch { /* */ }
     }
   }
 
@@ -799,7 +912,7 @@ export class TikTokService {
     this.statsDirty = false
     this.seen = new Set()
     this.diag = emptyDiag()
-    this.claimed = {}
+    this.msgIds = new Set()
     this.noDataWarned = false
   }
 
@@ -844,6 +957,7 @@ export class TikTokService {
     this.state = state
     const payload: StatusPayload = { platform: 'tiktok', state, message, username: this.username }
     const w = this.getWindow()
+    publishStatus(payload)
     if (w && !w.isDestroyed()) w.webContents.send('live:status', payload)
   }
 }
