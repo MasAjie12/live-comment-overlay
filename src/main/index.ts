@@ -10,7 +10,7 @@ import { Sources } from './sources'
 import { LiveFeed } from './liveFeed'
 import { WebServer, newShortToken, newToken } from './webServer'
 import { Updater } from './updater'
-import type { FeedRow, Platform, Settings } from '../shared/types'
+import type { ChatItem, FeedRow, Platform, Settings } from '../shared/types'
 
 /* ---------- Log startup & error ---------- */
 // File ada di folder data aplikasi (Windows: %APPDATA%\live-comment-overlay).
@@ -97,6 +97,10 @@ const toWindow = (channel: string, data: unknown): void => {
 }
 onBatch((b) => toWindow('live:batch', { ...b, no: feed.no(b.source) }))
 onStatus((s) => toWindow('live:status', s))
+// Sematan juga dilepas dari sini saat live asalnya diganti, jadi jendela perlu diberi tahu
+feed.subscribe((name, data) => {
+  if (name === 'pin' && !data) toWindow('live:unpin', null)
+})
 const overlay = new WebServer(feed, {
   scope: 'local',
   port: 38457,
@@ -288,6 +292,8 @@ function registerIpc(): void {
   ipcMain.handle('source:remove', (_e, id: unknown) => sources.remove(String(id)))
   ipcMain.handle('source:connect', (_e, id: unknown, input: unknown) => sources.connect(String(id), String(input ?? '')))
   ipcMain.handle('source:disconnect', (_e, id: unknown) => sources.disconnect(String(id)))
+
+  ipcMain.handle('live:pin', (_e, c: ChatItem | null) => feed.setPin(c))
 
   ipcMain.handle('app:memory', () => memoryMB())
   ipcMain.handle('app:diag', () => sources.diag())

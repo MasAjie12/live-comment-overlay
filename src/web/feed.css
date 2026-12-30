@@ -83,6 +83,17 @@
 /* Super Chat dan member baru: bubble bergaris emas, tidak seperti komentar biasa */
 .lco:not(.b-none) .paid .o-bub { outline: 2px solid #ffbf47; outline-offset: -1px; }
 
+/* Komentar yang disematkan: selalu di tepi atas, terpisah dari daftar yang berjalan */
+.lco-pin { position: relative; z-index: 1; flex: none; width: 100%; display: flex; margin-bottom: auto; }
+/* Baris yang sedang menghilang meluap ke belakang sematan, tidak mendorongnya keluar layar */
+.lco-pin + .lco-list { min-height: 0; justify-content: flex-end; }
+.lco.top .lco-pin + .lco-list { justify-content: flex-start; }
+.lco.top .lco-pin { margin-bottom: 0; }
+.lco.right .lco-pin { justify-content: flex-end; }
+.lco-pin + .lco-list { margin-top: var(--gap, 8px); }
+.lco:not(.b-none) .o-pin .o-bub { outline: 2px solid rgb(var(--accent)); outline-offset: -1px; }
+.o-pin .nt-icon { width: 1.5em; height: 1.5em; background: rgb(var(--accent)); color: var(--on-accent); }
+
 /* Kartu notifikasi mengikuti lengkung sudut pilihan, kecuali follow dan share yang selalu berbentuk pil */
 .lco .nt-gift { border-radius: var(--radius, 16px); }
 .o-notice { align-items: center; }

@@ -22,7 +22,7 @@ export function openStream(handlers) {
       // EventSource menyerah total bila server membalas error; coba lagi sendiri
       if (es.readyState === EventSource.CLOSED && !retry) retry = setTimeout(open, 4000)
     }
-    for (const name of ['init', 'rows', 'config', 'stats', 'status', 'clear', 'ping']) {
+    for (const name of ['init', 'rows', 'config', 'stats', 'status', 'clear', 'pin', 'ping']) {
       es.addEventListener(name, (ev) => {
         last = Date.now()
         const data = JSON.parse(ev.data)

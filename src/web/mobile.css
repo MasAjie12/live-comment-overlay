@@ -30,8 +30,10 @@ header { flex: none; padding: calc(env(safe-area-inset-top) + 10px) 14px 10px; b
 #scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px calc(env(safe-area-inset-bottom) + 16px); overscroll-behavior: contain; }
 #empty { color: var(--muted); text-align: center; padding-top: 30vh; }
 .b-dark .o-bub { background: var(--surface); }
+/* Sematan menempel di atas saat daftar digulir; latarnya menutup komentar yang lewat di belakangnya */
+.lco-pin { position: sticky; top: -12px; width: auto; margin: -12px -14px 0; padding: 12px 14px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
 [data-filter="chat"] .o-notice { display: none; }
-[data-filter="gift"] .o-row:not(.o-gift):not(.paid) { display: none; }
+[data-filter="gift"] .lco-list .o-row:not(.o-gift):not(.paid) { display: none; }
 
 #jump {
   position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%);

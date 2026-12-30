@@ -82,6 +82,23 @@ test('halaman yang baru dibuka mendapat komentar terakhir; live baru mengosongka
   a.close()
 })
 
+test('sematan sampai ke halaman yang terbuka dan yang baru dibuka, lalu lepas saat live-nya diganti', async () => {
+  const a = await listen()
+  assert.equal(a.events[0][1].pin, null)
+  feed.setPin({ ...chat(9, 'disematkan'), source: 'tt', no: 2 })
+  const b = await listen()
+  const { pin } = b.events[0][1]
+  assert.deepEqual([pin.text, pin.no, pin.avatar], ['disematkan', 2, undefined])
+  m.publishStatus({ source: 'lain', platform: 'youtube', state: 'connecting' })
+  assert.ok(feed.pin)
+  m.publishStatus({ source: 'tt', platform: 'tiktok', state: 'connected' })
+  m.publishStatus({ source: 'tt', platform: 'tiktok', state: 'connecting' })
+  await wait()
+  assert.deepEqual(a.events.filter((e) => e[0] === 'pin').map((e) => e[1]?.text), ['disematkan', undefined])
+  a.close()
+  b.close()
+})
+
 test('nomor baris berbeda setelah aplikasi dibuka ulang', async () => {
   await wait()
   assert.notEqual(new m.LiveFeed().nextId(), feed.nextId())

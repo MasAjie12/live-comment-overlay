@@ -39,6 +39,8 @@ export interface ObsConfig {
   gift: boolean
   follow: boolean
   share: boolean
+  /** tampilkan komentar yang disematkan */
+  pin: boolean
 }
 
 export const OBS_DEFAULTS: ObsConfig = {
@@ -63,7 +65,8 @@ export const OBS_DEFAULTS: ObsConfig = {
   tagStyle: 'logo',
   gift: true,
   follow: true,
-  share: true
+  share: true,
+  pin: true
 }
 
 /** Gambar gift Rose dari server TikTok, dipakai pada contoh dan pratinjau */

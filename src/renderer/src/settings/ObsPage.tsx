@@ -163,6 +163,7 @@ export function ObsPage({ settings, onChange }: PageProps) {
       <Group title="Yang ditampilkan" note="Semua komentar tampil tanpa penyaring kata. Jangan perlihatkan alamat overlay di siaran.">
         <Toggle label="Foto profil" value={c.avatar} onChange={(avatar) => set({ avatar })} />
         <Toggle label="Level dan badge team" value={c.badges} onChange={(badges) => set({ badges })} />
+        <Toggle label="Komentar yang disematkan" value={c.pin} onChange={(pin) => set({ pin })} />
         <Toggle label="Gift" value={c.gift} onChange={(gift) => set({ gift })} />
         <Toggle label="Follow" value={c.follow} onChange={(follow) => set({ follow })} />
         <Toggle label="Share" value={c.share} onChange={(share) => set({ share })} />

@@ -1,5 +1,5 @@
 import { Component, type JSX } from 'preact'
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { ChatItem, Settings } from '../../../shared/types'
 import { hueOf, levelTier, NOTICE_TEXT, paidLabel, ROLE, teamTier } from '../../../web/feed.js'
 import { GiftImage } from './GiftStrip'
@@ -24,6 +24,8 @@ interface RowProps {
   showTeam: boolean
   sourceStyle: 'text' | 'logo'
   showSource: boolean
+  pinned: boolean
+  onPin: (c: ChatItem | null) => void
 }
 
 /** Gift, sticker, follow, dan share: kartu yang berbeda dari komentar */
@@ -62,7 +64,7 @@ class Comment extends Component<RowProps> {
     return (Object.keys(next) as (keyof RowProps)[]).some((k) => next[k] !== this.props[k])
   }
 
-  render({ c, hideAvatars, showLevel, showTeam, sourceStyle, showSource }: RowProps) {
+  render({ c, hideAvatars, showLevel, showTeam, sourceStyle, showSource, pinned, onPin }: RowProps) {
     const notice = c.notice || c.paid?.kind === 'gift' || c.paid?.kind === 'sticker'
     const tag = showSource ? <PlatformTag platform={c.platform} no={c.no} mode={sourceStyle} /> : null
     const kind = notice ? ' notice' : c.paid ? ` paid paid-${c.paid.kind}` : ''
@@ -104,6 +106,17 @@ class Comment extends Component<RowProps> {
             </span>
           </div>
         )}
+        {notice ? null : (
+          <button
+            type="button"
+            class={`pin-btn ${pinned ? 'on' : ''}`}
+            title={pinned ? 'Lepas sematan' : 'Sematkan komentar'}
+            aria-label={`${pinned ? 'Lepas sematan' : 'Sematkan'} komentar ${c.nick}`}
+            onClick={() => onPin(pinned ? null : c)}
+          >
+            <Icon name="pin" size={16} />
+          </button>
+        )}
       </div>
     )
   }
@@ -111,16 +124,20 @@ class Comment extends Component<RowProps> {
 
 interface Props {
   chats: ChatItem[]
+  pinned: ChatItem | null
+  onPin: (c: ChatItem | null) => void
   settings: Settings
   /** tampilkan penanda sumber di tiap komentar */
   showSource: boolean
   empty: string
 }
 
-export function CommentList({ chats, settings, showSource, empty }: Props) {
+export function CommentList({ chats, pinned, onPin, settings, showSource, empty }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
+  /** Kursor di tombol sematkan: daftar ditahan supaya tombolnya tidak bergeser saat akan diklik */
+  const hold = useRef(false)
   const lastTop = useRef(0)
   const lastSeen = useRef('')
   const [away, setAway] = useState(false)
@@ -131,13 +148,13 @@ export function CommentList({ chats, settings, showSource, empty }: Props) {
   }
 
   useLayoutEffect(() => {
-    if (stick.current) toBottom()
+    if (stick.current && !hold.current) toBottom()
   }, [chats])
 
   // Gambar yang selesai dimuat, baris gift yang muncul, atau jendela yang diubah ukurannya menggeser isi daftar.
   // Tanpa ini, komentar terbaru tertutup di bawah tepi sampai komentar berikutnya masuk.
   useEffect(() => {
-    const ro = new ResizeObserver(() => stick.current && toBottom())
+    const ro = new ResizeObserver(() => stick.current && !hold.current && toBottom())
     ro.observe(box.current as Element)
     ro.observe(inner.current as Element)
     return () => ro.disconnect()
@@ -158,6 +175,26 @@ export function CommentList({ chats, settings, showSource, empty }: Props) {
     }
   }
 
+  const setHold = (on: boolean): void => {
+    if (hold.current === on) return
+    hold.current = on
+    if (!on && stick.current) toBottom()
+  }
+
+  // Bilah sematan yang muncul atau hilang menggeser daftar. Geser balik, supaya klik kedua tidak kena komentar lain.
+  const topBefore = useRef<number | null>(null)
+  const togglePin = useCallback((c: ChatItem | null) => {
+    topBefore.current = box.current?.getBoundingClientRect().top ?? null
+    onPin(c)
+  }, [onPin])
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || topBefore.current === null) return
+    el.scrollTop += el.getBoundingClientRect().top - topBefore.current
+    lastTop.current = el.scrollTop
+    topBefore.current = null
+  }, [pinned])
+
   const jump = (): void => {
     stick.current = true
     toBottom()
@@ -167,32 +204,47 @@ export function CommentList({ chats, settings, showSource, empty }: Props) {
   const seenAt = away ? chats.findIndex((c) => keyOf(c) === lastSeen.current) : 0
   const unread = away ? chats.length - 1 - seenAt : 0
 
+  const pinnedKey = pinned ? keyOf(pinned) : ''
+  const look = {
+    hideAvatars: settings.hideAvatars,
+    showLevel: settings.showLevel,
+    showTeam: settings.showTeam,
+    sourceStyle: settings.sourceStyle,
+    showSource,
+    onPin: togglePin
+  }
+
   return (
-    <div class="comments-wrap">
-      <div class="comments" ref={box} onScroll={onScroll}>
-        <div class={`comments-in ${settings.chatStyle}`} ref={inner}>
-          {chats.length ? (
-            chats.map((c) => (
-              <Comment
-                key={keyOf(c)}
-                c={c}
-                hideAvatars={settings.hideAvatars}
-                showLevel={settings.showLevel}
-                showTeam={settings.showTeam}
-                sourceStyle={settings.sourceStyle}
-                showSource={showSource}
-              />
-            ))
-          ) : (
-            <p class="empty">{empty}</p>
-          )}
-        </div>
-      </div>
-      {away ? (
-        <button class="jump" onClick={jump}>
-          {unread > 0 ? `${unread} komentar baru` : 'Ke komentar terbaru'}
-        </button>
+    <>
+      {pinned ? (
+        <section class="pinned" aria-label="Komentar yang disematkan">
+          <Comment key={pinnedKey} c={pinned} pinned {...look} />
+        </section>
       ) : null}
-    </div>
+      <div class="comments-wrap">
+        <div
+          class="comments"
+          ref={box}
+          onScroll={onScroll}
+          onMouseOver={(e) => setHold(!!(e.target as Element).closest('.pin-btn'))}
+          onMouseLeave={() => setHold(false)}
+        >
+          <div class={`comments-in ${settings.chatStyle}`} ref={inner}>
+            {chats.length ? (
+              chats.map((c) => (
+                <Comment key={keyOf(c)} c={c} pinned={keyOf(c) === pinnedKey} {...look} />
+              ))
+            ) : (
+              <p class="empty">{empty}</p>
+            )}
+          </div>
+        </div>
+        {away ? (
+          <button class="jump" onClick={jump}>
+            {unread > 0 ? `${unread} komentar baru` : 'Ke komentar terbaru'}
+          </button>
+        ) : null}
+      </div>
+    </>
   )
 }

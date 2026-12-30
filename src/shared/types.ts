@@ -231,6 +231,9 @@ export interface OverlayApi {
   /** input: username TikTok, atau link live/video, video ID, @handle, link channel YouTube */
   connect(id: string, input: string): Promise<void>
   disconnect(id: string): Promise<void>
+  /** Sematkan komentar di aplikasi, overlay OBS, dan halaman HP. null = lepas */
+  pinComment(c: ChatItem | null): Promise<void>
+  onUnpin(cb: () => void): () => void
   getMemory(): Promise<number>
   getDiag(): Promise<SourceDiag[]>
   /** Laporan diagnostik YouTube (teks) untuk mencari field total penonton */

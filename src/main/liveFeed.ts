@@ -1,6 +1,6 @@
 import { onBatch, onStatus } from './bus'
 import { sourceNo } from '../shared/sources'
-import type { Batch, ChatPart, FeedRow, Source, Stats, StatusPayload } from '../shared/types'
+import type { Batch, ChatItem, ChatPart, FeedRow, Source, Stats, StatusPayload } from '../shared/types'
 
 /** Baris terakhir yang disimpan di memori, supaya halaman yang baru dibuka tidak kosong */
 const BUFFER_ROWS = 200
@@ -57,11 +57,13 @@ export function toRows(b: Batch, nextId: () => string, now: number, no?: number)
   return rows
 }
 
-export type FeedEvent = 'rows' | 'stats' | 'status' | 'clear' | 'config'
+export type FeedEvent = 'rows' | 'stats' | 'status' | 'clear' | 'config' | 'pin'
 
 /** Keadaan live terkini (baris terakhir, statistik, status) untuk semua halaman web */
 export class LiveFeed {
   rows: FeedRow[] = []
+  /** Komentar yang disematkan pengguna, paling banyak satu */
+  pin: FeedRow | null = null
   /** per Source.id */
   stats: Record<string, Stats> = {}
   private status: Record<string, StatusPayload> = {}
@@ -111,6 +113,13 @@ export class LiveFeed {
     for (const l of this.listeners) l(name, data)
   }
 
+  setPin(c: ChatItem | null): void {
+    this.pin = c
+      ? toRows({ source: c.source ?? '', platform: c.platform, chats: [c], gifts: [], events: [] }, () => this.nextId(), Date.now(), c.no)[0]
+      : null
+    this.emit('pin', this.pin)
+  }
+
   private push(rows: FeedRow[]): void {
     if (!rows.length) return
     this.rows.push(...rows)
@@ -122,5 +131,6 @@ export class LiveFeed {
     this.rows = this.rows.filter((r) => r.source !== source)
     delete this.stats[source]
     this.emit('clear', { source })
+    if (this.pin?.source === source) this.setPin(null)
   }
 }

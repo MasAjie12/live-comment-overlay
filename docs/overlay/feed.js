@@ -30,6 +30,7 @@ export const ROLE = { host: 'Host', mod: 'Mod', vip: 'VIP', sub: 'Sub' }
 export const ICONS = {
   gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C10 3 6 3 6 5.5 6 7 9 7 12 7zM12 7c2-4 6-4 6-1.5C18 7 15 7 12 7z',
   follow: 'M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3.5 20c0-3.6 2.9-6 6.5-6 1.6 0 3 .4 4.1 1.2M18 14v6M15 17h6',
+  pin: 'M8.5 3.5h7l-1 6.5 3.5 4H6l3.5-4zM12 14v6.5',
   share: 'M13 5l8 7-8 7v-4c-5 0-8 1.5-10 5 .5-6 4-10 10-11z'
 }
 
@@ -216,6 +217,8 @@ export function createFeed(root, cfg, fit = true) {
   const list = el('div', 'lco-list')
   root.appendChild(list)
   let items = [] // { r, el }
+  let pin = null
+  let pinBox = null
   let seen = new Set()
   /** Asal komentar yang sedang tampil; penanda otomatis muncul bila lebih dari satu */
   let origins = new Set()
@@ -233,7 +236,27 @@ export function createFeed(root, cfg, fit = true) {
     setTimeout(() => item.el.remove(), 300)
   }
 
+  function drawPin(animate) {
+    pinBox?.remove()
+    pinBox = null
+    if (!pin || !cfg.pin) return
+    const row = buildRow(pin, cfg, tagsOn())
+    row.classList.add('o-pin')
+    row.querySelector('.o-head')?.prepend(icon('pin'))
+    if (animate && cfg.anim !== 'none') row.classList.add('enter')
+    pinBox = el('div', 'lco-pin')
+    pinBox.appendChild(row)
+    root.insertBefore(pinBox, list)
+  }
+
+  function setPin(row, animate = true) {
+    pin = row || null
+    drawPin(animate)
+    trim()
+  }
+
   function render() {
+    drawPin(false)
     list.replaceChildren()
     const tags = tagsOn()
     for (const it of items) {
@@ -246,7 +269,7 @@ export function createFeed(root, cfg, fit = true) {
     let keep = Math.min(items.length, cfg.lines)
     if (fit) {
       const css = getComputedStyle(root)
-      const room = root.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom)
+      const room = root.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - (pinBox ? pinBox.offsetHeight + cfg.gap : 0)
       let used = -cfg.gap
       let n = 0
       while (n < keep && (used += items[items.length - 1 - n].el.offsetHeight + cfg.gap) <= room) n++
@@ -338,5 +361,5 @@ export function createFeed(root, cfg, fit = true) {
   }
 
   setConfig(cfg)
-  return { add, clear, setConfig, destroy }
+  return { add, setPin, clear, setConfig, destroy }
 }

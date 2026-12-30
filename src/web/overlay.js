@@ -37,9 +37,11 @@ function apply(cfg) {
 openStream({
   init(d) {
     apply(d.config)
+    feed.setPin(d.pin, false)
     feed.add(d.rows, false)
   },
   config: apply,
   rows: (rows) => feed?.add(rows),
+  pin: (row) => feed?.setPin(row),
   clear: (d) => feed?.clear(d.source)
 })

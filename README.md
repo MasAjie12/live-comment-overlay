@@ -23,6 +23,8 @@ untuk TikTok dan [`youtubei.js`](https://github.com/LuanRT/YouTube.js) untuk You
 - YouTube: Super Chat, Super Sticker, dan member baru tampil sebagai baris berwarna dengan nominalnya.
 - Twitch: komentar, emote, peran (Host, Mod, VIP, Sub), Bits, langganan, hadiah langganan, dan raid. Tanpa login.
 - Kick: komentar, emote, peran, langganan, hadiah langganan, host, dan Kicks, lewat jalur tidak resmi.
+- **Sematkan komentar:** sorot komentar lalu klik ikon pin. Komentar itu tetap tampil di atas daftar aplikasi, overlay OBS, dan
+  halaman HP sampai dilepas. Hanya satu sekaligus, dan tidak mengubah sematan di TikTok, YouTube, Twitch, atau Kick.
 - **Overlay untuk OBS:** komentar, gift, follow, dan share bisa ditampilkan ke penonton lewat Browser Source dengan latar
   transparan. Gaya bubble, animasi, dan posisinya diatur dari aplikasi (lihat bagian *Overlay untuk OBS*).
 - **Pantau lewat HP:** baca komentar dari browser HP di WiFi yang sama (lihat bagian *Pantau lewat HP*).

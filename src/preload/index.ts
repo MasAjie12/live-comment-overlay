@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Batch, OverlayApi, Platform, Settings, StatusPayload, UpdateState } from '../shared/types'
+import type { Batch, ChatItem, OverlayApi, Platform, Settings, StatusPayload, UpdateState } from '../shared/types'
 
 function listen<T>(channel: string, cb: (v: T) => void): () => void {
   const handler = (_e: unknown, v: T) => cb(v)
@@ -14,6 +14,8 @@ const api: OverlayApi = {
   removeSource: (id: string) => ipcRenderer.invoke('source:remove', id),
   connect: (id: string, input: string) => ipcRenderer.invoke('source:connect', id, input),
   disconnect: (id: string) => ipcRenderer.invoke('source:disconnect', id),
+  pinComment: (c: ChatItem | null) => ipcRenderer.invoke('live:pin', c),
+  onUnpin: (cb: () => void) => listen<null>('live:unpin', cb),
   getMemory: () => ipcRenderer.invoke('app:memory'),
   getDiag: () => ipcRenderer.invoke('app:diag'),
   getYoutubeReport: () => ipcRenderer.invoke('youtube:report'),

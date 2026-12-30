@@ -241,6 +241,7 @@ export class WebServer {
     const init = {
       version: this.opts.version,
       rows: this.feed.rows,
+      pin: this.feed.pin,
       stats: this.feed.stats,
       status: this.feed.statusList(),
       ...this.opts.extra?.()

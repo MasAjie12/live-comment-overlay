@@ -161,6 +161,20 @@ input, textarea { font: inherit; color: inherit; }
 /* Kartu gift, follow, dan share (gayanya di badges.css) */
 .comment.notice { align-items: center; }
 
+/* Sematkan: tombol muncul saat komentar disorot, dan tetap terlihat di komentar yang sedang disematkan */
+.comment { position: relative; }
+.pin-btn {
+  position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 28px; height: 28px;
+  border-radius: 8px; background: var(--raised); color: var(--text); opacity: 0;
+}
+.comment:hover .pin-btn, .pin-btn:focus-visible, .pin-btn.on { opacity: 1; }
+.pin-btn:hover, .pin-btn.on { background: var(--accent); color: var(--on-accent); }
+.pinned {
+  flex: none; max-height: 30vh; overflow-y: auto; margin: 8px 12px 0; padding: 8px 10px; border-radius: 12px;
+  background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent); font-size: var(--fs); line-height: 1.42; user-select: text;
+}
+.pinned .comment { padding-right: 36px; min-height: 28px; }
+
 .empty { padding: 22vh 24px 0; text-align: center; color: var(--muted); font-size: 13px; text-wrap: balance; }
 .jump {
   position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);

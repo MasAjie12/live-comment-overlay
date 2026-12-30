@@ -14,7 +14,7 @@ let size = Number(localStorage.getItem('size')) || 16
 const config = () => ({
   bubble: 'dark', accent: '#4f9cff', opacity: 100, radius: 14, maxWidth: 100, clamp: 0, anim: 'none', animMs: 0,
   size, gap: 8, lines: 300, fade: 0, align: 'top', side: 'left', layout: 'stacked', avatar: true, badges: true,
-  tag: 'auto', tagStyle: 'logo', gift: true, follow: true, share: true
+  tag: 'auto', tagStyle: 'logo', gift: true, follow: true, share: true, pin: true
 })
 const feed = createFeed(root, config(), false)
 const state = { status: [], stats: {} }
@@ -49,6 +49,12 @@ function add(rows, animate) {
     $('jump').textContent = `${unread} pesan baru`
     $('jump').hidden = false
   }
+}
+
+function setPin(row) {
+  feed.setPin(row, false)
+  $('empty').hidden = !!root.querySelector('.o-row')
+  if (stick) toBottom()
 }
 
 function drawSources() {
@@ -111,9 +117,11 @@ openStream({
     state.status = d.status
     state.stats = d.stats
     drawSources()
+    setPin(d.pin)
     add(d.rows, false)
   },
   rows: (rows) => add(rows),
+  pin: setPin,
   stats(d) {
     state.stats[d.source] = d.stats
     drawSources()

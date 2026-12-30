@@ -54,6 +54,7 @@ export function App() {
     setLives((all) => ({ ...all, [id]: { ...(all[id] ?? IDLE), ...patch } }))
   }, [])
   const [chats, setChats] = useState<ChatItem[]>([])
+  const [pinned, setPinned] = useState<ChatItem | null>(null)
   const [gifts, setGifts] = useState<(GiftItem & { source: string })[]>([])
   const [events, setEvents] = useState<LiveEvent[]>([])
   /** halaman Pengaturan yang terbuka; undefined = Pengaturan tertutup, null = daftar kategori */
@@ -109,6 +110,7 @@ export function App() {
     const offStatus = window.overlay.onStatus((s) => {
       patchLive(s.source, { state: s.state, message: s.message, title: s.title, ...(s.username ? { username: s.username } : null) })
     })
+    const offPin = window.overlay.onUnpin(() => setPinned(null))
     const offCT = window.overlay.onClickThrough(setClickThrough)
     void window.overlay.getUpdate().then(setUpdate)
     const offUp = window.overlay.onUpdate(setUpdate)
@@ -116,6 +118,7 @@ export function App() {
     return () => {
       offBatch()
       offStatus()
+      offPin()
       offCT()
       offUp()
     }
@@ -141,6 +144,11 @@ export function App() {
     void window.overlay.setSettings(patch).then((s) => {
       if (--pending.current === 0) setSettings(s)
     })
+  }, [])
+
+  const pin = useCallback((c: ChatItem | null) => {
+    setPinned(c)
+    void window.overlay.pinComment(c)
   }, [])
 
   const connect = useCallback((id: string, input: string) => {
@@ -221,6 +229,8 @@ export function App() {
         {full ? <GiftStrip gifts={gifts} /> : null}
         <CommentList
           chats={chats}
+          pinned={pinned}
+          onPin={pin}
           settings={settings}
           showSource={showSource}
           empty={active.length ? 'Menunggu komentar pertama…' : 'Isi akun yang sedang live di atas, lalu klik Hubungkan.'}

@@ -22,6 +22,8 @@ for TikTok and [`youtubei.js`](https://github.com/LuanRT/YouTube.js) for YouTube
 - YouTube: Super Chats, Super Stickers, and new members appear as colored rows with the amount.
 - Twitch: comments, emotes, roles (Host, Mod, VIP, Sub), Bits, subs, gifted subs, and raids. No login.
 - Kick: comments, emotes, roles, subs, gifted subs, hosts, and Kicks, through an unofficial route.
+- **Pin a comment:** hover a comment and click the pin icon. It stays above the list in the app, the OBS overlay, and the phone
+  page until you unpin it. One at a time, and it does not change pins on TikTok, YouTube, Twitch, or Kick.
 - **OBS overlay:** comments, gifts, follows, and shares can be shown to your viewers through a Browser Source with a
   transparent background. Bubble style, animation, and position are set in the app (see *OBS overlay*).
 - **Phone monitor:** read comments in your phone's browser on the same WiFi (see *Phone monitor*).
