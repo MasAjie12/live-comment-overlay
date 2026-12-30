@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Batch, OverlayApi, Settings, StatusPayload, UpdateState } from '../shared/types'
+import type { Batch, OverlayApi, Platform, Settings, StatusPayload, UpdateState } from '../shared/types'
 
 function listen<T>(channel: string, cb: (v: T) => void): () => void {
   const handler = (_e: unknown, v: T) => cb(v)
@@ -10,10 +10,10 @@ function listen<T>(channel: string, cb: (v: T) => void): () => void {
 const api: OverlayApi = {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (patch: Partial<Settings>) => ipcRenderer.invoke('settings:set', patch),
-  connect: (username: string) => ipcRenderer.invoke('tiktok:connect', username),
-  disconnect: () => ipcRenderer.invoke('tiktok:disconnect'),
-  connectYoutube: (input: string) => ipcRenderer.invoke('youtube:connect', input),
-  disconnectYoutube: () => ipcRenderer.invoke('youtube:disconnect'),
+  addSource: (platform: Platform) => ipcRenderer.invoke('source:add', platform),
+  removeSource: (id: string) => ipcRenderer.invoke('source:remove', id),
+  connect: (id: string, input: string) => ipcRenderer.invoke('source:connect', id, input),
+  disconnect: (id: string) => ipcRenderer.invoke('source:disconnect', id),
   getMemory: () => ipcRenderer.invoke('app:memory'),
   getDiag: () => ipcRenderer.invoke('app:diag'),
   getYoutubeReport: () => ipcRenderer.invoke('youtube:report'),

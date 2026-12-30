@@ -47,10 +47,11 @@ const noRoom = () => new Error('Failed to retrieve Room ID from all sources.')
 
 let svc
 beforeEach(async () => {
+  svc?.disconnect()
   mock.timers.reset()
   mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 1_000_000 })
   conns = []; plan = []; chats = []; gifts = []; events = []; states = []
-  svc = new TikTokService(() => null, async () => Fake)
+  svc = new TikTokService('tt', async () => Fake)
 })
 const texts = () => chats.map((c) => c.text)
 
@@ -185,4 +186,21 @@ test('gift, follow, dan share membawa foto pengirim dan gambar gift', async () =
   await tick(300)
   assert.deepEqual(gifts.map((g) => [g.gift, g.image, g.avatar]), [['Rose', 'https://cdn/rose.png', 'https://cdn/a.webp'], ['Rose', 'https://cdn/rose.png', 'https://cdn/a.webp']])
   assert.deepEqual(events.map((e) => [e.kind, e.avatar]), [['follow', 'https://cdn/a.webp'], ['share', 'https://cdn/a.webp']])
+})
+
+test('dua live TikTok sekaligus: akun yang sama ditolak, akun lain jalan sendiri-sendiri', async () => {
+  const two = new TikTokService('tt2', async () => Fake)
+  await svc.connect('rani')
+  await two.connect('@RANI')
+  assert.equal(states.at(-1), 'error')
+  assert.equal(conns.length, 1)
+  await two.connect('bagas')
+  assert.equal(conns.length, 2)
+  svc.disconnect()
+  last().chat(1, 'masih jalan')
+  await tick(300)
+  assert.deepEqual(texts(), ['masih jalan'])
+  await svc.connect('rani')
+  assert.equal(states.at(-1), 'connected')
+  two.disconnect()
 })

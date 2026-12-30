@@ -1,5 +1,5 @@
-import type { BrowserWindow } from 'electron'
-import type { Batch, ChatItem, ChatPart, ConnState, Diag, EventItem, EventKind, GiftItem, Stats, StatusPayload } from '../shared/types'
+import type { Batch, ChatItem, ChatPart, ConnState, Diag, EventItem, EventKind, GiftItem, Stats } from '../shared/types'
+import { isBusy } from '../shared/sources'
 import { convertTikTokEmoji } from '../shared/tiktokEmoji'
 import { publishBatch, publishStatus } from './bus'
 import { loadSettings } from './settings'
@@ -331,6 +331,9 @@ const emptyDiag = (): Omit<Diag, 'state'> => ({
 /** Memuat library saat dibutuhkan saja agar RAM saat idle tetap kecil. Bisa diganti di pengujian. */
 const loadConnector = async (): Promise<any> => (await import('tiktok-live-connector')).TikTokLiveConnection
 
+/** Akun yang sedang dipantau -> Source.id, supaya satu live tidak tersambung dua kali */
+const activeUsers = new Map<string, string>()
+
 export class TikTokService {
   private conn: any = null
   private flushTimer: NodeJS.Timeout | null = null
@@ -361,7 +364,7 @@ export class TikTokService {
   private giftMap = new Map<number, { name: string; diamonds: number; image?: string }>()
 
   constructor(
-    private getWindow: () => BrowserWindow | null,
+    private source: string,
     private loadLib: () => Promise<any> = loadConnector
   ) {}
 
@@ -371,6 +374,11 @@ export class TikTokService {
     const username = normalizeUsername(input)
     if (!username) {
       this.setStatus('error', 'Masukkan username TikTok terlebih dahulu.')
+      return
+    }
+    const owner = activeUsers.get(username.toLowerCase())
+    if (owner && owner !== this.source) {
+      this.setStatus('error', 'Akun ini sudah tersambung di baris lain.')
       return
     }
     this.cancelReconnect()
@@ -935,6 +943,7 @@ export class TikTokService {
   private flush(): void {
     if (!this.chats.length && !this.gifts.length && !this.events.length && !this.statsDirty) return
     const batch: Batch = {
+      source: this.source,
       platform: 'tiktok',
       chats: this.chats,
       gifts: this.gifts,
@@ -946,8 +955,6 @@ export class TikTokService {
     this.events = []
     this.statsDirty = false
     publishBatch(batch)
-    const w = this.getWindow()
-    if (w && !w.isDestroyed()) w.webContents.send('live:batch', batch)
     // data akhirnya masuk: hapus peringatan "belum ada data"
     if (this.noDataWarned && this.state === 'connected') {
       this.noDataWarned = false
@@ -957,9 +964,8 @@ export class TikTokService {
 
   private setStatus(state: ConnState, message?: string): void {
     this.state = state
-    const payload: StatusPayload = { platform: 'tiktok', state, message, username: this.username }
-    const w = this.getWindow()
-    publishStatus(payload)
-    if (w && !w.isDestroyed()) w.webContents.send('live:status', payload)
+    for (const [user, owner] of activeUsers) if (owner === this.source) activeUsers.delete(user)
+    if (isBusy(state)) activeUsers.set(this.username.toLowerCase(), this.source)
+    publishStatus({ source: this.source, platform: 'tiktok', state, message, username: this.username })
   }
 }

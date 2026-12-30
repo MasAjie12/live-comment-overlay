@@ -137,8 +137,14 @@ function buildRow(r, cfg, showTag) {
   let tag = null
   if (showTag) {
     const text = cfg.tagStyle !== 'logo'
-    tag = el('span', 'src src-' + r.platform + (text ? '' : ' src-logo'), text ? (r.platform === 'tiktok' ? 'TT' : 'YT') : undefined)
-    if (!text) tag.appendChild(logo(r.platform))
+    const mark = el('span', 'src src-' + r.platform + (text ? '' : ' src-logo'), text ? (r.platform === 'tiktok' ? 'TT' : 'YT') : undefined)
+    if (!text) mark.appendChild(logo(r.platform))
+    tag = mark
+    // Nomor live, bila ada beberapa live di platform yang sama
+    if (r.no) {
+      tag = el('span', 'src-pair')
+      tag.append(mark, el('b', 'src-no', String(r.no)))
+    }
   }
   if (notice) {
     row.appendChild(buildNotice(r, notice, tag))
@@ -194,12 +200,14 @@ export function createFeed(root, cfg, fit = true) {
   root.appendChild(list)
   let items = [] // { r, el }
   let seen = new Set()
-  let platforms = new Set()
+  /** Asal komentar yang sedang tampil; penanda otomatis muncul bila lebih dari satu */
+  let origins = new Set()
+  const originOf = (r) => r.platform + (r.no || '')
   let push = null
   let timer = null
 
   const wanted = (r) => (r.kind === 'gift' || r.paid?.kind === 'gift' ? cfg.gift : r.kind === 'follow' ? cfg.follow : r.kind === 'share' ? cfg.share : true)
-  const tagsOn = () => (cfg.tag === 'auto' ? platforms.size > 1 : cfg.tag === 'on')
+  const tagsOn = () => (cfg.tag === 'auto' ? origins.size > 1 : cfg.tag === 'on')
   const expired = (r) => cfg.fade > 0 && Date.now() - r.t >= cfg.fade * 1000
 
   function drop(item) {
@@ -277,7 +285,7 @@ export function createFeed(root, cfg, fit = true) {
     const total = fresh.length
     if (fresh.length > cfg.lines) fresh.splice(0, fresh.length - cfg.lines)
     const before = tagsOn()
-    for (const it of fresh) platforms.add(it.r.platform)
+    for (const it of fresh) origins.add(originOf(it.r))
     const tags = tagsOn()
     if (tags !== before) render()
 
@@ -298,14 +306,13 @@ export function createFeed(root, cfg, fit = true) {
     return total
   }
 
-  function clear(platform) {
+  function clear(source) {
     items = items.filter((it) => {
-      if (platform && it.r.platform !== platform) return true
+      if (source && it.r.source !== source) return true
       it.el.remove()
       return false
     })
-    if (platform) platforms.delete(platform)
-    else platforms.clear()
+    origins = new Set(items.map((it) => originOf(it.r)))
   }
 
   function destroy() {

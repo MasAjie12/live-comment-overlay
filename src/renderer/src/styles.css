@@ -99,7 +99,7 @@ input, textarea { font: inherit; color: inherit; }
 .update-bar span { text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- sumber live ---------- */
-.sources { flex: none; margin: 0 12px; border-radius: 12px; background: var(--surface); }
+.sources { flex: none; max-height: 45vh; margin: 0 12px; border-radius: 12px; background: var(--surface); overflow-y: auto; }
 .source { padding: 5px 6px 5px 12px; }
 .source + .source { border-top: 1px solid var(--line); }
 .source-row { display: flex; align-items: center; gap: 9px; min-height: 34px; }
@@ -108,6 +108,14 @@ input, textarea { font: inherit; color: inherit; }
 .source-input::placeholder { color: var(--muted); }
 .source-row:focus-within { box-shadow: 0 1.5px 0 var(--accent); }
 .source-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-name { line-height: 1.25; }
+.source-name small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 11px; font-weight: 400; }
+.btn-remove { flex: none; width: 26px; height: 26px; margin-left: -4px; display: grid; place-items: center; border-radius: 7px; color: var(--muted); }
+.btn-remove:hover { background: var(--raised); color: var(--danger); }
+.source-add { display: flex; align-items: center; gap: 4px; padding: 3px 6px 3px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.source-add button { display: inline-flex; align-items: center; gap: 5px; }
+.source-add button:first-of-type { margin-left: auto; }
+.source-add .src-logo { width: 14px; height: 14px; }
 .source-msg { padding: 0 6px 6px 0; color: var(--danger); font-size: 12px; }
 .source-msg.wait { color: var(--gift); }
 .stats { flex: none; display: flex; gap: 11px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }

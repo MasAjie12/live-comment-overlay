@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
-import type { ChatItem, ConnState, EventItem, GiftItem, Settings, Stats, UpdateState } from '../../shared/types'
-import { isBusy } from './utils'
+import type { ChatItem, ConnState, EventItem, GiftItem, Platform, Settings, Stats, UpdateState } from '../../shared/types'
+import { MAX_SOURCES, PLATFORM_NAME, isBusy, sourceNo } from '../../shared/sources'
 import { Header } from './components/Header'
 import { SourceCard } from './components/SourceCard'
+import { PlatformTag } from './components/PlatformTag'
 import { GiftStrip } from './components/GiftStrip'
 import { CommentList } from './components/CommentList'
 import { EventTicker, type LiveEvent } from './components/EventTicker'
@@ -26,17 +27,19 @@ function mergeEvent(prev: LiveEvent[], incoming: EventItem[], now: number): Live
 }
 const EMPTY_STATS: Stats = { viewers: 0, totalViewers: 0, likes: 0 }
 
-/** Status satu platform */
-interface Plat {
+/** Keadaan satu live */
+interface Live {
   state: ConnState
   message?: string
   username: string
+  title?: string
+  stats: Stats
 }
-const IDLE: Plat = { state: 'idle', username: '' }
+const IDLE: Live = { state: 'idle', username: '', stats: EMPTY_STATS }
+const PLACEHOLDER: Record<Platform, string> = { tiktok: 'Username TikTok', youtube: 'Link live atau @handle YouTube' }
 
 /** Status gabungan untuk header: yang aktif menang atas yang gagal/idle */
-function aggregate(a: ConnState, b: ConnState): ConnState {
-  const all = [a, b]
+function aggregate(all: ConnState[]): ConnState {
   for (const s of ['connected', 'reconnecting', 'connecting'] as ConnState[]) if (all.includes(s)) return s
   return all.find((s) => s !== 'idle') ?? 'idle'
 }
@@ -45,12 +48,13 @@ export function App() {
   const [settings, setSettings] = useState<Settings | null>(null)
   const settingsRef = useRef<Settings | null>(null)
   settingsRef.current = settings
-  const [tt, setTt] = useState<Plat>(IDLE)
-  const [yt, setYt] = useState<Plat>(IDLE)
-  const [ttStats, setTtStats] = useState<Stats>(EMPTY_STATS)
-  const [ytStats, setYtStats] = useState<Stats>(EMPTY_STATS)
+  /** keadaan setiap live, per Source.id */
+  const [lives, setLives] = useState<Record<string, Live>>({})
+  const patchLive = useCallback((id: string, patch: Partial<Live>) => {
+    setLives((all) => ({ ...all, [id]: { ...(all[id] ?? IDLE), ...patch } }))
+  }, [])
   const [chats, setChats] = useState<ChatItem[]>([])
-  const [gifts, setGifts] = useState<GiftItem[]>([])
+  const [gifts, setGifts] = useState<(GiftItem & { source: string })[]>([])
   const [events, setEvents] = useState<LiveEvent[]>([])
   /** halaman Pengaturan yang terbuka; undefined = Pengaturan tertutup, null = daftar kategori */
   const [page, setPage] = useState<PageId | null | undefined>(undefined)
@@ -65,7 +69,7 @@ export function App() {
     })
 
     const offBatch = window.overlay.onBatch((b) => {
-      if (b.stats) (b.platform === 'youtube' ? setYtStats : setTtStats)(b.stats)
+      if (b.stats) patchLive(b.source, { stats: b.stats })
       // follow dan share tampil di daftar chat bersama komentar; hanya join yang tetap di ticker bawah
       const s = settingsRef.current
       const joins: EventItem[] = []
@@ -82,7 +86,11 @@ export function App() {
           notices.push({ id: g.id, platform: b.platform, user: g.user, nick: g.nick, avatar: g.avatar, text: '', notice: 'gift', gift: { name: g.gift, count: g.count, image: g.image } })
         }
       }
-      const incoming = notices.length ? b.chats.concat(notices) : b.chats
+      const incoming = b.chats.concat(notices)
+      for (const c of incoming) {
+        c.source = b.source
+        c.no = b.no
+      }
       if (incoming.length) {
         setChats((prev) => {
           const next = prev.concat(incoming)
@@ -94,12 +102,12 @@ export function App() {
         setEvents((prev) => mergeEvent(prev, joins, now))
       }
       if (b.gifts.length) {
-        setGifts((prev) => b.gifts.slice().reverse().concat(prev).slice(0, MAX_GIFTS))
+        const fresh = b.gifts.map((g) => ({ ...g, source: b.source })).reverse()
+        setGifts((prev) => fresh.concat(prev).slice(0, MAX_GIFTS))
       }
     })
     const offStatus = window.overlay.onStatus((s) => {
-      const set = s.platform === 'youtube' ? setYt : setTt
-      set((prev) => ({ state: s.state, message: s.message, username: s.username || prev.username }))
+      patchLive(s.source, { state: s.state, message: s.message, title: s.title, ...(s.username ? { username: s.username } : null) })
     })
     const offCT = window.overlay.onClickThrough(setClickThrough)
     void window.overlay.getUpdate().then(setUpdate)
@@ -135,37 +143,31 @@ export function App() {
     })
   }, [])
 
-  const connectTiktok = useCallback((name: string) => {
-    setChats((prev) => prev.filter((c) => c.platform !== 'tiktok'))
-    setGifts([])
+  const connect = useCallback((id: string, input: string) => {
+    setChats((prev) => prev.filter((c) => c.source !== id))
+    setGifts((prev) => prev.filter((g) => g.source !== id))
     setEvents([])
-    setTtStats(EMPTY_STATS)
-    setSettings((s) => (s ? { ...s, username: name } : s))
-    window.overlay.connect(name)
+    patchLive(id, { stats: EMPTY_STATS, username: '', title: undefined })
+    setSettings((s) => (s ? { ...s, sources: s.sources.map((x) => (x.id === id ? { ...x, input } : x)) } : s))
+    void window.overlay.connect(id, input)
   }, [])
-
-  const connectYoutube = useCallback((input: string) => {
-    setChats((prev) => prev.filter((c) => c.platform !== 'youtube'))
-    setYtStats(EMPTY_STATS)
-    setSettings((s) => (s ? { ...s, youtubeInput: input } : s))
-    window.overlay.connectYoutube(input)
-  }, [])
+  const editSources = (next: Promise<Settings>): void =>
+    void next.then(({ sources }) => setSettings((s) => (s ? { ...s, sources } : s)))
 
   if (!settings) return null
 
-  const ttBusy = isBusy(tt.state)
-  const ytBusy = isBusy(yt.state)
-  // Penanda sumber hanya perlu saat dua platform aktif, atau saat daftar masih memuat komentar dari keduanya
-  const showSource =
-    (ttBusy && ytBusy) ||
-    (chats.some((c) => c.platform === 'tiktok') && chats.some((c) => c.platform === 'youtube'))
+  const { sources } = settings
+  const stateOf = (id: string): ConnState => lives[id]?.state ?? 'idle'
+  const active = sources.filter((s) => isBusy(stateOf(s.id)))
+  // Penanda sumber hanya perlu saat beberapa live aktif, atau saat daftar masih memuat komentar dari beberapa live
+  const showSource = active.length > 1 || chats.some((c) => c.source !== chats[0].source)
   const hasUpdate = update?.status === 'available' || update?.status === 'ready'
   const full = settings.mode === 'full'
 
   return (
     <div class={`app ${settings.noAnimation ? 'noanim' : ''}`} data-theme={settings.theme} style={`--fs:${settings.fontSize}px`}>
       <Header
-        state={aggregate(tt.state, yt.state)}
+        state={aggregate(sources.map((s) => stateOf(s.id)))}
         clickThrough={clickThrough}
         settingsOpen={page !== undefined}
         updateReady={hasUpdate}
@@ -183,39 +185,47 @@ export function App() {
           </button>
         ) : null}
         <div class="sources">
-          <SourceCard
-            platform="tiktok"
-            initial={settings.username}
-            placeholder="Username TikTok"
-            state={tt.state}
-            message={tt.message}
-            name={tt.username ? `@${tt.username}` : ''}
-            stats={ttStats}
-            showStats={full}
-            onConnect={connectTiktok}
-            onDisconnect={() => window.overlay.disconnect()}
-          />
-          <SourceCard
-            platform="youtube"
-            initial={settings.youtubeInput}
-            placeholder="Link live atau @handle YouTube"
-            state={yt.state}
-            message={yt.message}
-            name={yt.username}
-            stats={ytStats}
-            showStats={full}
-            onConnect={connectYoutube}
-            onDisconnect={() => window.overlay.disconnectYoutube()}
-          />
+          {sources.map((s) => {
+            const live = lives[s.id] ?? IDLE
+            return (
+              <SourceCard
+                key={s.id}
+                platform={s.platform}
+                no={sourceNo(sources, stateOf, s.id)}
+                initial={s.input}
+                placeholder={PLACEHOLDER[s.platform]}
+                state={live.state}
+                message={live.message}
+                name={live.username && s.platform === 'tiktok' ? `@${live.username}` : live.username}
+                title={live.title}
+                stats={live.stats}
+                showStats={full}
+                onConnect={(input) => connect(s.id, input)}
+                onDisconnect={() => window.overlay.disconnect(s.id)}
+                onRemove={sources.length > 1 ? () => editSources(window.overlay.removeSource(s.id)) : undefined}
+              />
+            )
+          })}
+          {sources.length < MAX_SOURCES ? (
+            <div class="source-add">
+              Tambah live
+              {(['tiktok', 'youtube'] as const).map((p) => (
+                <button class="btn-quiet" key={p} aria-label={`Tambah live ${PLATFORM_NAME[p]}`} onClick={() => editSources(window.overlay.addSource(p))}>
+                  <PlatformTag platform={p} />
+                  {PLATFORM_NAME[p]}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
         {full ? <GiftStrip gifts={gifts} /> : null}
         <CommentList
           chats={chats}
           settings={settings}
           showSource={showSource}
-          empty={ttBusy || ytBusy ? 'Menunggu komentar pertama…' : 'Isi akun yang sedang live di atas, lalu klik Hubungkan.'}
+          empty={active.length ? 'Menunggu komentar pertama…' : 'Isi akun yang sedang live di atas, lalu klik Hubungkan.'}
         />
-        {settings.showJoin && ttBusy ? <EventTicker events={events} /> : null}
+        {settings.showJoin && active.some((s) => s.platform === 'tiktok') ? <EventTicker events={events} /> : null}
         <Watermark />
       </div>
     </div>

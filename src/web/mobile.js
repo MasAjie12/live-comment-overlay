@@ -17,7 +17,7 @@ const config = () => ({
   tag: 'auto', tagStyle: 'logo', gift: true, follow: true, share: true
 })
 const feed = createFeed(root, config(), false)
-const state = { status: {}, stats: {} }
+const state = { status: [], stats: {} }
 let stick = true
 let lastTop = 0
 let unread = 0
@@ -54,20 +54,19 @@ function add(rows, animate) {
 function drawSources() {
   const wrap = $('sources')
   wrap.replaceChildren()
-  for (const platform of ['tiktok', 'youtube']) {
-    const st = state.status[platform]
-    if (!st || st.state === 'idle') continue
+  for (const st of state.status) {
+    if (st.state === 'idle') continue
     const line = document.createElement('div')
     line.className = 'source'
     const who = document.createElement('span')
     who.className = 'who'
-    who.textContent = (platform === 'tiktok' ? 'TikTok' : 'YouTube') + (st.username ? ' · ' + st.username : '') + ' '
+    who.textContent = (st.platform === 'tiktok' ? 'TikTok' : 'YouTube') + (st.no ? ' ' + st.no : '') + (st.username ? ' · ' + st.username : '') + ' '
     const s = document.createElement('span')
     s.className = 'state' + (st.state === 'connected' ? ' live' : '')
     s.textContent = STATE[st.state] || ''
     who.appendChild(s)
     line.appendChild(who)
-    const v = state.stats[platform]
+    const v = state.stats[st.source]
     if (v) {
       const nums = document.createElement('span')
       nums.className = 'nums'
@@ -116,16 +115,16 @@ openStream({
   },
   rows: (rows) => add(rows),
   stats(d) {
-    state.stats[d.platform] = d.stats
+    state.stats[d.source] = d.stats
     drawSources()
   },
   status(d) {
-    state.status[d.platform] = d
+    state.status = d
     drawSources()
   },
   clear(d) {
-    feed.clear(d.platform)
-    delete state.stats[d.platform]
+    feed.clear(d.source)
+    delete state.stats[d.source]
     $('empty').hidden = !!root.querySelector('.o-row')
   },
   down: () => ($('down').hidden = false)

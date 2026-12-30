@@ -41,5 +41,5 @@ openStream({
   },
   config: apply,
   rows: (rows) => feed?.add(rows),
-  clear: (d) => feed?.clear(d.platform)
+  clear: (d) => feed?.clear(d.source)
 })

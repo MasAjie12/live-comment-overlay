@@ -2,6 +2,14 @@ import type { ObsConfig } from './obs'
 
 export type Platform = 'tiktok' | 'youtube'
 
+/** Satu live yang dipantau */
+export interface Source {
+  id: string
+  platform: Platform
+  /** TikTok: username. YouTube: link live, video ID, atau @handle */
+  input: string
+}
+
 export type ConnState =
   | 'idle'
   | 'connecting'
@@ -25,8 +33,11 @@ export type ChatPart = { t: 'text'; v: string } | { t: 'emoji'; url: string; alt
 
 export interface ChatItem {
   id: number
-  /** Sumber komentar. id hanya unik per platform, jadi kunci unik = platform + id */
   platform: Platform
+  /** Live asal komentar (Source.id), diisi di tampilan. id hanya unik per live, jadi kunci unik = source + id */
+  source?: string
+  /** Nomor live bila ada beberapa live di platform yang sama */
+  no?: number
   user: string
   nick: string
   text: string
@@ -73,7 +84,11 @@ export interface Stats {
 }
 
 export interface Batch {
+  /** Source.id */
+  source: string
   platform: Platform
+  /** Nomor live bila ada beberapa live di platform yang sama */
+  no?: number
   stats?: Stats
   chats: ChatItem[]
   gifts: GiftItem[]
@@ -81,6 +96,10 @@ export interface Batch {
 }
 
 export interface StatusPayload {
+  /** Source.id */
+  source: string
+  /** YouTube: judul live, untuk membedakan beberapa live dari channel yang sama */
+  title?: string
   platform: Platform
   state: ConnState
   message?: string
@@ -128,10 +147,16 @@ export interface Diag {
   }
 }
 
+/** Diagnostik satu live TikTok */
+export interface SourceDiag {
+  id: string
+  name: string
+  diag: Diag
+}
+
 export interface Settings {
-  username: string
-  /** Input terakhir untuk YouTube: link live, video ID, atau @handle */
-  youtubeInput: string
+  /** Live yang dipantau, sesuai urutan tampil */
+  sources: Source[]
   mode: 'full' | 'compact'
   theme: 'dark' | 'light'
   /** Bentuk komentar di aplikasi: bubble, atau baris ringkas */
@@ -197,13 +222,13 @@ export interface UpdateState {
 export interface OverlayApi {
   getSettings(): Promise<Settings>
   setSettings(patch: Partial<Settings>): Promise<Settings>
-  connect(username: string): Promise<void>
-  disconnect(): Promise<void>
-  /** input: link live/video, video ID, atau @handle / link channel YouTube */
-  connectYoutube(input: string): Promise<void>
-  disconnectYoutube(): Promise<void>
+  addSource(platform: Platform): Promise<Settings>
+  removeSource(id: string): Promise<Settings>
+  /** input: username TikTok, atau link live/video, video ID, @handle, link channel YouTube */
+  connect(id: string, input: string): Promise<void>
+  disconnect(id: string): Promise<void>
   getMemory(): Promise<number>
-  getDiag(): Promise<Diag>
+  getDiag(): Promise<SourceDiag[]>
   /** Laporan diagnostik YouTube (teks) untuk mencari field total penonton */
   getYoutubeReport(): Promise<string>
   getOverlayInfo(): Promise<ServerInfo>
@@ -234,6 +259,8 @@ export interface FeedRow {
   /** waktu baris dibuat (ms); dipakai halaman untuk menghitung "hilang otomatis" */
   t: number
   platform: Platform
+  source?: string
+  no?: number
   kind: 'chat' | 'follow' | 'share' | 'gift'
   nick: string
   user: string

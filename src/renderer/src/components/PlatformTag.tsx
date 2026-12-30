@@ -1,10 +1,18 @@
 import type { Platform } from '../../../shared/types'
+import { PLATFORM_NAME } from '../../../shared/sources'
 import { TIKTOK_PATH, YOUTUBE_PATH } from '../../../web/feed.js'
 
-export const PLATFORM_NAME: Record<Platform, string> = { tiktok: 'TikTok', youtube: 'YouTube' }
 
 /** Penanda kecil sumber (TikTok / YouTube): teks "TT" / "YT" atau logo, sesuai pengaturan */
-export function PlatformTag({ platform, mode = 'logo' }: { platform: Platform; mode?: 'text' | 'logo' }) {
+export function PlatformTag({ platform, no, mode = 'logo' }: { platform: Platform; no?: number; mode?: 'text' | 'logo' }) {
+  if (no) {
+    return (
+      <span class="src-pair">
+        <PlatformTag platform={platform} mode={mode} />
+        <b class="src-no">{no}</b>
+      </span>
+    )
+  }
   if (mode === 'text') {
     return (
       <span class={`src src-${platform}`} title={PLATFORM_NAME[platform]}>

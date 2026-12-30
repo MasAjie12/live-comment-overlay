@@ -1,6 +1,5 @@
-import type { BrowserWindow } from 'electron'
 import { publishBatch, publishStatus } from './bus'
-import type { Batch, ChatItem, ChatPart, ConnState, PaidInfo, Stats, StatusPayload } from '../shared/types'
+import type { Batch, ChatItem, ChatPart, ConnState, PaidInfo, Stats } from '../shared/types'
 
 const MAX_PENDING_CHATS = 500
 const FLUSH_MS = 250
@@ -16,7 +15,7 @@ type Target = { kind: 'video'; id: string } | { kind: 'channel'; path: string }
 
 class LiveError extends Error {
   constructor(
-    public code: 'offline' | 'notfound' | 'nochat',
+    public code: 'offline' | 'taken' | 'notfound' | 'nochat',
     message: string
   ) {
     super(message)
@@ -28,7 +27,7 @@ function parseTarget(input: string): Target | null {
   const s = (input || '').trim()
   if (!s) return null
 
-  const v = s.match(/(?:[?&]v=|youtu\.be\/|youtube\.com\/(?:live|shorts|embed)\/)([\w-]{11})(?![\w-])/i)
+  const v = s.match(/(?:[?&]v=|youtu\.be\/|youtube\.com\/(?:live|shorts|embed|video)\/)([\w-]{11})(?![\w-])/i)
   if (v) return { kind: 'video', id: v[1] }
 
   const h = s.match(/youtube\.com\/(@[\w.\-]+)/i)
@@ -68,6 +67,7 @@ async function findLiveVideo(path: string): Promise<string | null> {
 function friendlyError(e: any): { state: ConnState; message: string } {
   if (e instanceof LiveError) {
     if (e.code === 'offline') return { state: 'offline', message: 'Channel atau video ini sedang tidak live.' }
+    if (e.code === 'taken') return { state: 'error', message: 'Live ini sudah tersambung di baris lain. Untuk live kedua di channel yang sama, tempel link videonya.' }
     if (e.code === 'nochat') return { state: 'error', message: 'Live chat dimatikan atau tidak tersedia untuk live ini.' }
     return { state: 'error', message: 'Channel atau video tidak ditemukan. Periksa link atau handle-nya.' }
   }
@@ -324,6 +324,15 @@ const emptyDebug = (): DebugInfo => ({
   actionSamples: []
 })
 
+/** Video yang sedang dipantau -> Source.id, supaya satu live tidak tersambung dua kali */
+const activeVideos = new Map<string, string>()
+/**
+ * ID item chat -> Source.id. YouTube bisa memakai satu chat untuk dua siaran (mis. live biasa dan vertikal), dan mengirim
+ * ulang riwayat chat setiap kali menyambung; item yang sudah tampil tidak ditampilkan lagi.
+ */
+const shownItems = new Map<string, string>()
+const SHOWN_CAP = 20_000
+
 export class YouTubeService {
   private chat: any = null
   private flushTimer: NodeJS.Timeout | null = null
@@ -334,6 +343,7 @@ export class YouTubeService {
   private manualStop = true
   private target: Target | null = null
   private label = ''
+  private title = ''
   private state: ConnState = 'idle'
 
   private chats: ChatItem[] = []
@@ -354,7 +364,7 @@ export class YouTubeService {
   private lastMdViewersAt = 0
   private viewersSource: 'metadata' | 'halaman' | '-' = '-'
 
-  constructor(private getWindow: () => BrowserWindow | null) {}
+  constructor(private source: string) {}
 
   /* ---------- API publik ---------- */
 
@@ -369,6 +379,7 @@ export class YouTubeService {
     this.resetData()
     this.target = target
     this.label = ''
+    this.title = ''
     this.manualStop = false
     this.attempts = 0
     await this.start(false)
@@ -459,6 +470,9 @@ export class YouTubeService {
       const t = this.target!
       const videoId = t.kind === 'video' ? t.id : await this.resolveLive(t.path)
       if (myRun !== this.runId) return
+      const owner = activeVideos.get(videoId)
+      if (owner && owner !== this.source) throw new LiveError('taken', 'already connected')
+      activeVideos.set(videoId, this.source)
 
       // Dimuat saat dibutuhkan saja agar RAM saat idle tetap kecil
       const mod: any = await import('youtubei.js')
@@ -486,6 +500,7 @@ export class YouTubeService {
       }
 
       this.label = str(basic.channel?.name) || str(basic.author) || ''
+      this.title = str(basic.title).slice(0, 120)
       const seedLikes = parseCount(basic.like_count)
       if (seedLikes !== undefined) {
         this.stats.likes = seedLikes
@@ -596,6 +611,12 @@ export class YouTubeService {
   private addItem(item: any): void {
     const type = String(item?.type ?? '')
     this.countType(this.debug.itemTypes, type || 'unknown')
+    const itemId = str(item?.id)
+    if (itemId) {
+      if (shownItems.has(itemId)) return
+      shownItems.set(itemId, this.source)
+      if (shownItems.size > SHOWN_CAP) shownItems.delete(shownItems.keys().next().value as string)
+    }
     let msg: { text: string; parts?: ChatPart[] } = { text: '' }
     let paid: PaidInfo | undefined
 
@@ -779,6 +800,7 @@ export class YouTubeService {
     this.stopFlush()
     this.stopRefresh()
     this.yt = null
+    for (const [video, owner] of activeVideos) if (owner === this.source) activeVideos.delete(video)
     const c = this.chat
     this.chat = null
     if (c) {
@@ -793,6 +815,7 @@ export class YouTubeService {
     this.statsDirty = false
     this.seen = new Set()
     this.avatars.clear()
+    for (const [item, owner] of shownItems) if (owner === this.source) shownItems.delete(item)
     this.debug = emptyDebug()
     this.ytTotal = undefined
     this.peak = 0
@@ -817,6 +840,7 @@ export class YouTubeService {
   private flush(): void {
     if (!this.chats.length && !this.statsDirty) return
     const batch: Batch = {
+      source: this.source,
       platform: 'youtube',
       chats: this.chats,
       gifts: [],
@@ -826,15 +850,10 @@ export class YouTubeService {
     this.chats = []
     this.statsDirty = false
     publishBatch(batch)
-    const w = this.getWindow()
-    if (w && !w.isDestroyed()) w.webContents.send('live:batch', batch)
   }
 
   private setStatus(state: ConnState, message?: string): void {
     this.state = state
-    const payload: StatusPayload = { platform: 'youtube', state, message, username: this.label }
-    const w = this.getWindow()
-    publishStatus(payload)
-    if (w && !w.isDestroyed()) w.webContents.send('live:status', payload)
+    publishStatus({ source: this.source, platform: 'youtube', state, message, username: this.label, title: this.title })
   }
 }

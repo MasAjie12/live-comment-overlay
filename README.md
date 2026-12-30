@@ -15,7 +15,9 @@ untuk TikTok dan [`youtubei.js`](https://github.com/LuanRT/YouTube.js) untuk You
 
 - TikTok dan YouTube bisa tersambung **bersamaan**. Komentar keduanya tampil dalam satu daftar; penanda sumber
   (TT / YT) muncul otomatis saat dua platform aktif.
-- Statistik per platform: penonton saat ini, total penonton, dan like.
+- **Beberapa live sekaligus:** sampai 6 live, termasuk dua live YouTube di channel yang sama (mis. live biasa dan Shorts).
+  Komentarnya diberi nomor (YT 1, YT 2) supaya asalnya terlihat.
+- Statistik per live: penonton saat ini, total penonton, dan like.
 - TikTok: gift dengan gambar aslinya, badge level gifter, badge team (hati, bila terbaca), serta notifikasi bergabung di bagian
   bawah. Gift, follow, dan share tampil sebagai kartu berwarna dengan simbol, sehingga berbeda dari komentar biasa.
 - YouTube: Super Chat, Super Sticker, dan member baru tampil sebagai baris berwarna dengan nominalnya.
@@ -48,6 +50,9 @@ Kalau tidak percaya pada installer, kamu bisa membangunnya sendiri dari kode sum
 2. **TikTok:** isi username yang sedang live (boleh dengan atau tanpa @, atau tempel link live), lalu klik **Hubungkan**.
 3. **YouTube:** isi link live (watch, `youtu.be`, `/live/`), video ID, atau `@handle` / link channel, lalu klik **Hubungkan**.
    Untuk handle atau channel, aplikasi mencari live yang sedang berjalan di channel itu.
+
+4. **Live tambahan:** klik **TikTok** atau **YouTube** di baris *Tambah live*, lalu isi seperti di atas. Untuk dua live di channel
+   YouTube yang sama, tempel link videonya masing-masing, karena `@handle` hanya menemukan satu live.
 
 Setelah terhubung, kolom input berubah menjadi baris status. Klik **Putuskan** pada platform yang ingin dihentikan.
 
@@ -208,6 +213,7 @@ Rilis dibangun otomatis oleh GitHub Actions (`.github/workflows/release.yml`):
 
 Aplikasi versi 1.1.0 ke atas membaca rilis terbaru ini untuk pembaruan otomatis. Nama installer
 (`live-comment-overlay-setup-X.Y.Z.exe`) jangan diubah, dan isi catatan rilis akan tampil di *Pengaturan > Pembaruan*.
+Tulis catatannya di `.github/release-notes/vX.Y.Z.md` sebelum membuat tag.
 Pre-release tidak ditawarkan ke pengguna.
 
 Tag dengan akhiran (mis. `v1.0.0-beta.1`, dengan `version` yang sama di `package.json`) otomatis ditandai **Pre-release**

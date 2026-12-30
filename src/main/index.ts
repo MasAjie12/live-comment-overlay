@@ -5,12 +5,12 @@ import iconPath from '../../build/icon.png?asset'
 import { flushSettings, loadSettings, saveSettings } from './settings'
 import { LINKS, isLinkReady } from '../shared/links'
 import { SAMPLE_GIFT_IMAGE } from '../shared/obs'
-import { TikTokService } from './tiktok'
-import { YouTubeService } from './youtube'
+import { onBatch, onStatus } from './bus'
+import { Sources } from './sources'
 import { LiveFeed } from './liveFeed'
 import { WebServer, newShortToken, newToken } from './webServer'
 import { Updater } from './updater'
-import type { FeedRow, Settings } from '../shared/types'
+import type { FeedRow, Platform, Settings } from '../shared/types'
 
 /* ---------- Log startup & error ---------- */
 // File ada di folder data aplikasi (Windows: %APPDATA%\live-comment-overlay).
@@ -90,9 +90,13 @@ if (!gotLock) {
 let win: BrowserWindow | null = null
 let tray: Tray | null = null
 let quitting = false
-const service = new TikTokService(() => win)
-const youtube = new YouTubeService(() => win)
-const feed = new LiveFeed()
+const sources = new Sources()
+const feed = new LiveFeed(() => loadSettings().sources)
+const toWindow = (channel: string, data: unknown): void => {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, data)
+}
+onBatch((b) => toWindow('live:batch', { ...b, no: feed.no(b.source) }))
+onStatus((s) => toWindow('live:status', s))
 const overlay = new WebServer(feed, {
   scope: 'local',
   port: 38457,
@@ -110,9 +114,7 @@ const mobile = new WebServer(feed, {
   version: app.getVersion(),
   token: () => loadSettings().mobileToken ?? ''
 })
-const updater = new Updater((s) => {
-  if (win && !win.isDestroyed()) win.webContents.send('update:state', s)
-})
+const updater = new Updater((s) => toWindow('update:state', s))
 
 const BG = { dark: '#15171c', light: '#f3f5f9' } as const
 
@@ -282,21 +284,14 @@ function registerIpc(): void {
   ipcMain.handle('update:download', () => updater.download())
   ipcMain.handle('update:install', () => updater.install())
 
-  ipcMain.handle('tiktok:connect', async (_e, username: string) => {
-    saveSettings({ username: String(username ?? '') })
-    await service.connect(String(username ?? ''))
-  })
-  ipcMain.handle('tiktok:disconnect', () => service.disconnect())
-
-  ipcMain.handle('youtube:connect', async (_e, input: string) => {
-    saveSettings({ youtubeInput: String(input ?? '') })
-    await youtube.connect(String(input ?? ''))
-  })
-  ipcMain.handle('youtube:disconnect', () => youtube.disconnect())
+  ipcMain.handle('source:add', (_e, platform: Platform) => sources.add(platform))
+  ipcMain.handle('source:remove', (_e, id: unknown) => sources.remove(String(id)))
+  ipcMain.handle('source:connect', (_e, id: unknown, input: unknown) => sources.connect(String(id), String(input ?? '')))
+  ipcMain.handle('source:disconnect', (_e, id: unknown) => sources.disconnect(String(id)))
 
   ipcMain.handle('app:memory', () => memoryMB())
-  ipcMain.handle('app:diag', () => service.getDiag())
-  ipcMain.handle('youtube:report', () => youtube.getReport())
+  ipcMain.handle('app:diag', () => sources.diag())
+  ipcMain.handle('youtube:report', () => sources.youtubeReport())
   ipcMain.handle('app:minimize', () => win?.minimize())
   ipcMain.handle('app:quit', () => app.quit())
   // Hanya URL yang persis sama dengan salah satu LINKS yang boleh dibuka
@@ -340,7 +335,7 @@ app.whenReady().then(() => {
   if (loadSettings().overlayEnabled) void overlay.apply(true).catch((e) => logError('overlay', e))
   if (loadSettings().mobileEnabled) void mobile.apply(true).catch((e) => logError('mobile', e))
 
-  powerMonitor.on('resume', () => service.onResume())
+  powerMonitor.on('resume', () => sources.onResume())
   if (app.isPackaged && loadSettings().autoCheckUpdate) setTimeout(() => void updater.check(), 8000)
 
   globalShortcut.register('CommandOrControl+Shift+O', toggleVisible)
@@ -350,8 +345,7 @@ app.whenReady().then(() => {
 app.on('before-quit', () => {
   quitting = true
   flushSettings()
-  service.dispose()
-  youtube.dispose()
+  sources.dispose()
   overlay.dispose()
   mobile.dispose()
   globalShortcut.unregisterAll()

@@ -1,5 +1,6 @@
 import { onBatch, onStatus } from './bus'
-import type { Batch, ChatPart, FeedRow, Platform, Stats, StatusPayload } from '../shared/types'
+import { sourceNo } from '../shared/sources'
+import type { Batch, ChatPart, FeedRow, Source, Stats, StatusPayload } from '../shared/types'
 
 /** Baris terakhir yang disimpan di memori, supaya halaman yang baru dibuka tidak kosong */
 const BUFFER_ROWS = 200
@@ -8,7 +9,7 @@ const https = (u: unknown): string | undefined => (typeof u === 'string' && /^ht
 const clip = (s: unknown, n: number): string => String(s ?? '').slice(0, n)
 
 /** Ubah satu batch (TikTok / YouTube) menjadi baris: komentar, gift, follow, share. Join tidak dikirim. */
-export function toRows(b: Batch, nextId: () => string, now: number): FeedRow[] {
+export function toRows(b: Batch, nextId: () => string, now: number, no?: number): FeedRow[] {
   const rows: FeedRow[] = []
   for (const c of b.chats) {
     const parts = c.parts
@@ -48,6 +49,10 @@ export function toRows(b: Batch, nextId: () => string, now: number): FeedRow[] {
       image: https(g.image)
     })
   }
+  for (const r of rows) {
+    r.source = b.source
+    r.no = no
+  }
   return rows
 }
 
@@ -56,29 +61,40 @@ export type FeedEvent = 'rows' | 'stats' | 'status' | 'clear' | 'config'
 /** Keadaan live terkini (baris terakhir, statistik, status) untuk semua halaman web */
 export class LiveFeed {
   rows: FeedRow[] = []
-  stats: Partial<Record<Platform, Stats>> = {}
-  status: Partial<Record<Platform, StatusPayload>> = {}
+  /** per Source.id */
+  stats: Record<string, Stats> = {}
+  private status: Record<string, StatusPayload> = {}
   private listeners = new Set<(name: FeedEvent, data: unknown) => void>()
   // Awalan unik per sesi: tanpa ini, halaman OBS yang tetap terbuka saat aplikasi dibuka ulang akan mengira
   // komentar baru (nomor mulai dari 1 lagi) sudah pernah ditampilkan lalu membuangnya.
   private readonly session = Date.now().toString(36)
   private seq = 0
 
-  constructor() {
+  constructor(private sources: () => Source[] = () => []) {
     onBatch((b) => {
       if (b.stats) {
-        this.stats[b.platform] = b.stats
-        this.emit('stats', { platform: b.platform, stats: b.stats })
+        this.stats[b.source] = b.stats
+        this.emit('stats', { source: b.source, stats: b.stats })
       }
-      this.push(toRows(b, () => this.nextId(), Date.now()))
+      this.push(toRows(b, () => this.nextId(), Date.now(), this.no(b.source)))
     })
     onStatus((s) => {
-      const before = this.status[s.platform]?.state
+      const before = this.status[s.source]?.state
       // Mulai menyambung ke live baru: komentar live sebelumnya tidak relevan lagi
-      if (s.state === 'connecting' && before !== 'connecting') this.clear(s.platform)
-      this.status[s.platform] = s
-      this.emit('status', s)
+      if (s.state === 'connecting' && before !== 'connecting') this.clear(s.source)
+      this.status[s.source] = s
+      this.emit('status', this.statusList())
     })
+  }
+
+  /** Nomor live, hanya bila ada beberapa live aktif di platform yang sama */
+  no(id: string): number | undefined {
+    return sourceNo(this.sources(), (s) => this.status[s]?.state, id)
+  }
+
+  /** Status semua live sesuai urutan di aplikasi */
+  statusList(): (StatusPayload & { no?: number })[] {
+    return this.sources().flatMap((s) => (this.status[s.id] ? [{ ...this.status[s.id], no: this.no(s.id) }] : []))
   }
 
   nextId(): string {
@@ -101,9 +117,9 @@ export class LiveFeed {
     this.emit('rows', rows)
   }
 
-  private clear(platform: Platform): void {
-    this.rows = this.rows.filter((r) => r.platform !== platform)
-    delete this.stats[platform]
-    this.emit('clear', { platform })
+  private clear(source: string): void {
+    this.rows = this.rows.filter((r) => r.source !== source)
+    delete this.stats[source]
+    this.emit('clear', { source })
   }
 }

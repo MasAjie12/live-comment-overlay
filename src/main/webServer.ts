@@ -242,7 +242,7 @@ export class WebServer {
       version: this.opts.version,
       rows: this.feed.rows,
       stats: this.feed.stats,
-      status: this.feed.status,
+      status: this.feed.statusList(),
       ...this.opts.extra?.()
     }
     res.write(`retry: 2000\nevent: init\ndata: ${JSON.stringify(init)}\n\n`)

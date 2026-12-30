@@ -8,6 +8,8 @@ import { PlatformTag } from './PlatformTag'
 
 const hide = (e: Event): void => void ((e.currentTarget as HTMLElement).style.display = 'none')
 
+const keyOf = (c: ChatItem): string => `${c.source}-${c.id}`
+
 interface RowProps {
   c: ChatItem
   hideAvatars: boolean
@@ -55,7 +57,7 @@ class Comment extends Component<RowProps> {
 
   render({ c, hideAvatars, showLevel, showTeam, sourceStyle, showSource }: RowProps) {
     const notice = c.notice || c.paid?.kind === 'gift' || c.paid?.kind === 'sticker'
-    const tag = showSource ? <PlatformTag platform={c.platform} mode={sourceStyle} /> : null
+    const tag = showSource ? <PlatformTag platform={c.platform} no={c.no} mode={sourceStyle} /> : null
     const kind = notice ? ' notice' : c.paid ? ` paid paid-${c.paid.kind}` : ''
     return (
       <div class={`comment item${kind}`} style={{ '--hue': hueOf(c.user || c.nick) }}>
@@ -143,7 +145,7 @@ export function CommentList({ chats, settings, showSource, empty }: Props) {
     lastTop.current = el.scrollTop
     if (away === stick.current) {
       const last = chats[chats.length - 1]
-      lastSeen.current = last ? `${last.platform}-${last.id}` : ''
+      lastSeen.current = last ? keyOf(last) : ''
       setAway(!stick.current)
     }
   }
@@ -154,7 +156,7 @@ export function CommentList({ chats, settings, showSource, empty }: Props) {
     setAway(false)
   }
 
-  const seenAt = away ? chats.findIndex((c) => `${c.platform}-${c.id}` === lastSeen.current) : 0
+  const seenAt = away ? chats.findIndex((c) => keyOf(c) === lastSeen.current) : 0
   const unread = away ? chats.length - 1 - seenAt : 0
 
   return (
@@ -164,7 +166,7 @@ export function CommentList({ chats, settings, showSource, empty }: Props) {
           {chats.length ? (
             chats.map((c) => (
               <Comment
-                key={`${c.platform}-${c.id}`}
+                key={keyOf(c)}
                 c={c}
                 hideAvatars={settings.hideAvatars}
                 showLevel={settings.showLevel}

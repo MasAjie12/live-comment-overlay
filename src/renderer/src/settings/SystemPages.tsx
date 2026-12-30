@@ -89,10 +89,7 @@ const sumEmoji = (d: Diag): string =>
     .map(([k]) => `[${k}]`)
     .join(' ')
 
-export function DiagnosticsPage() {
-  const [d] = usePoll(() => window.overlay.getDiag(), 2000)
-  const [yt, setYt] = useState('')
-  if (!d) return null
+function TikTokDiag({ name, d }: { name: string; d: Diag }) {
   const c = d.chat
   const rows: [string, string][] = [
     ['Status', STATE_LABEL[d.state]],
@@ -106,9 +103,8 @@ export function DiagnosticsPage() {
   ]
   const unknown = sumEmoji(d)
   return (
-    <>
       <Group
-        title="TikTok"
+        title={name}
         note={
           d.state === 'connected' && !d.wsMessages
             ? 'Tersambung tetapi TikTok tidak mengirim data, biasanya karena dibatasi. Tunggu beberapa menit atau isi API key di Koneksi.'
@@ -141,6 +137,20 @@ export function DiagnosticsPage() {
           <CopyButton text={JSON.stringify(d, null, 2)} />
         </div>
       </Group>
+  )
+}
+
+export function DiagnosticsPage() {
+  const [list] = usePoll(() => window.overlay.getDiag(), 2000)
+  const [yt, setYt] = useState('')
+  if (!list) return null
+  return (
+    <>
+      {list.length ? (
+        list.map((s) => <TikTokDiag key={s.id} name={`TikTok ${s.name}`} d={s.diag} />)
+      ) : (
+        <Group title="TikTok" note="Hubungkan ke live TikTok untuk melihat hitungan komentarnya.">{null}</Group>
+      )}
       <Group title="YouTube" note="Hubungkan ke live YouTube dan tunggu 1-2 menit sebelum membuat laporan.">
         <div class="set-row">
           <span class="set-label">Laporan YouTube</span>

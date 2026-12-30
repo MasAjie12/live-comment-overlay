@@ -3,10 +3,13 @@ import { join } from 'path'
 import { readFileSync, writeFileSync } from 'fs'
 import type { Settings } from '../shared/types'
 import { OBS_DEFAULTS, cleanObs } from '../shared/obs'
+import { cleanSources } from '../shared/sources'
 
 const defaults: Settings = {
-  username: '',
-  youtubeInput: '',
+  sources: [
+    { id: 'tiktok', platform: 'tiktok', input: '' },
+    { id: 'youtube', platform: 'youtube', input: '' }
+  ],
   mode: 'full',
   theme: 'dark',
   chatStyle: 'bubble',
@@ -38,7 +41,10 @@ export function loadSettings(): Settings {
   if (cache) return cache
   try {
     const raw = JSON.parse(readFileSync(filePath(), 'utf8'))
-    cache = { ...defaults, ...raw, obs: cleanObs(raw?.obs) }
+    // Versi 1.1.x ke bawah hanya menyimpan satu username TikTok dan satu link YouTube
+    const { username, youtubeInput, ...rest } = raw ?? {}
+    const old = defaults.sources.map((s) => ({ ...s, input: String((s.platform === 'tiktok' ? username : youtubeInput) ?? '') }))
+    cache = { ...defaults, ...rest, obs: cleanObs(rest.obs), sources: cleanSources(rest.sources, old) }
   } catch {
     cache = { ...defaults }
   }
@@ -54,8 +60,7 @@ export function saveSettings(patch: Partial<Settings>): Settings {
   const cur = loadSettings()
   const next: Settings = { ...cur }
 
-  if (typeof patch.username === 'string') next.username = patch.username.slice(0, 64)
-  if (typeof patch.youtubeInput === 'string') next.youtubeInput = patch.youtubeInput.slice(0, 200)
+  if (patch.sources) next.sources = cleanSources(patch.sources, cur.sources)
   if (patch.mode === 'full' || patch.mode === 'compact') next.mode = patch.mode
   if (patch.theme === 'dark' || patch.theme === 'light') next.theme = patch.theme
   if (patch.chatStyle === 'bubble' || patch.chatStyle === 'compact') next.chatStyle = patch.chatStyle

@@ -16,5 +16,3 @@ export const STATE_LABEL: Record<ConnState, string> = {
   ended: 'Live berakhir',
   error: 'Gagal'
 }
-
-export const isBusy = (s: ConnState): boolean => s === 'connecting' || s === 'connected' || s === 'reconnecting'

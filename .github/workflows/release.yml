@@ -69,6 +69,8 @@ jobs:
           files: |
             dist/live-comment-overlay-setup-*.exe
             dist/live-comment-overlay-setup-*.exe.sha256
+          # Catatan rilis ditulis di .github/release-notes/vX.Y.Z.md; tautan perubahan ditambahkan otomatis di bawahnya
+          body_path: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) != '' && format('.github/release-notes/{0}.md', github.ref_name) || '' }}
           generate_release_notes: true
           # Tag dengan tanda hubung (mis. v1.0.0-beta.1) otomatis ditandai Pre-release
           prerelease: ${{ contains(github.ref_name, '-') }}

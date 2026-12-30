@@ -14,7 +14,9 @@ for TikTok and [`youtubei.js`](https://github.com/LuanRT/YouTube.js) for YouTube
 
 - TikTok and YouTube can be connected **at the same time**. Comments from both appear in a single list; a source
   tag (TT / YT) shows up automatically when both platforms are active.
-- Per-platform stats: current viewers, total viewers, and likes.
+- **Several lives at once:** up to 6, including two YouTube lives on the same channel (e.g. a regular live and Shorts). Their
+  comments are numbered (YT 1, YT 2) so you can tell them apart.
+- Per-live stats: current viewers, total viewers, and likes.
 - TikTok: gifts with their real images, gifter level badge, team badge (heart, when readable), and join notifications at the
   bottom. Gifts, follows, and shares appear as colored cards with a symbol, so they stand apart from normal comments.
 - YouTube: Super Chats, Super Stickers, and new members appear as colored rows with the amount.
@@ -45,6 +47,8 @@ If you do not want to trust a prebuilt installer, you can build it yourself from
 2. **TikTok:** enter the username of someone who is live (with or without @, or paste the live link), then click **Hubungkan** (Connect).
 3. **YouTube:** enter a live link (watch, `youtu.be`, `/live/`), a video ID, or an `@handle` / channel link, then click **Hubungkan** (Connect).
    For a handle or channel, the app looks for the stream that is currently live on that channel.
+4. **More lives:** click **TikTok** or **YouTube** in the *Tambah live* (Add live) row. For two lives on the same YouTube channel,
+   paste each video link, because an `@handle` only finds one of them.
 
 Once connected, the input field turns into a status row. Click **Putuskan** (Disconnect) on the platform you want to stop.
 (The interface is currently in Indonesian.)

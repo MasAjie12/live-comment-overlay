@@ -1,4 +1,4 @@
-import type { FeedRow, PaidInfo, Platform } from '../shared/types'
+import type { FeedRow, PaidInfo } from '../shared/types'
 import type { ObsConfig } from '../shared/obs'
 
 export const TIKTOK_PATH: string
@@ -12,7 +12,7 @@ export function paidLabel(p: PaidInfo): string
 
 export interface Feed {
   add(rows: FeedRow[], animate?: boolean): number
-  clear(platform?: Platform): void
+  clear(source?: string): void
   setConfig(cfg: ObsConfig): void
   destroy(): void
 }
