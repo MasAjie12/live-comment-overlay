@@ -13,6 +13,8 @@
 }
 .src-tiktok { background: #25f4ee; color: #06222b; }
 .src-youtube { background: #ff0033; color: #fff; }
+.src-twitch { background: #9146ff; color: #fff; }
+.src-kick { background: #53fc18; color: #0b1f04; }
 .src.src-logo { background: none; padding: 0; width: 1.15em; height: 1.15em; font-size: 1em; }
 .src-pair { display: inline-flex; align-items: center; gap: 0.2em; flex: none; }
 .src-no { font-size: 0.85em; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -39,6 +41,13 @@
 .lv-3 { background: linear-gradient(120deg, #8ff0bd, #37c581); }
 .lv-4 { background: linear-gradient(120deg, #ffdc7a, #ffae2e); }
 .lv-5 { background: linear-gradient(120deg, #ffa9d2, #ff5f9e); }
+
+/* Peran di Twitch dan Kick */
+.role { flex: none; padding: 0.3em 0.55em; border-radius: 0.45em; font-size: 0.72em; font-weight: 700; line-height: 1; text-shadow: none; color: #fff; }
+.role-host { background: #d3264f; }
+.role-mod { background: #0b7d4c; }
+.role-vip { background: #b0359f; }
+.role-sub { background: #6d4bd8; }
 
 /* Badge team (fans club): hati oranye mengilap yang menumpang di pil berisi angka level */
 .team {

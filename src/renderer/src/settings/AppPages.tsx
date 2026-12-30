@@ -24,11 +24,11 @@ export function CommentsPage({ settings: s, onChange }: PageProps) {
     <>
       <Group title="Di setiap komentar">
         <Toggle label="Foto profil" value={!s.hideAvatars} onChange={(v) => onChange({ hideAvatars: !v })} />
-        <Toggle label="Level gift" value={s.showLevel} onChange={(showLevel) => onChange({ showLevel })} />
+        <Toggle label="Level gift dan peran" desc="Peran: Host, Mod, VIP, Sub di Twitch dan Kick" value={s.showLevel} onChange={(showLevel) => onChange({ showLevel })} />
         <Toggle label="Badge team (love orange)" desc="Hanya komentar TikTok" value={s.showTeam} onChange={(showTeam) => onChange({ showTeam })} />
-        <Segment label="Penanda platform" value={s.sourceStyle} options={[['logo', 'Logo'], ['text', 'TT / YT']]} onChange={(sourceStyle) => onChange({ sourceStyle })} />
+        <Segment label="Penanda platform" value={s.sourceStyle} options={[['logo', 'Logo'], ['text', 'Singkatan']]} onChange={(sourceStyle) => onChange({ sourceStyle })} />
       </Group>
-      <Group title="Notifikasi TikTok" note="Penanda platform muncul saat TikTok dan YouTube tersambung bersamaan. Pengaturan ini tidak mengubah overlay OBS.">
+      <Group title="Notifikasi TikTok" note="Penanda platform muncul saat beberapa live tersambung bersamaan. Pengaturan ini tidak mengubah overlay OBS.">
         <Toggle label="Follow" desc="Di daftar komentar" value={s.showFollow} onChange={(showFollow) => onChange({ showFollow })} />
         <Toggle label="Share" desc="Di daftar komentar" value={s.showShare} onChange={(showShare) => onChange({ showShare })} />
         <Toggle label="Gift" desc="Di daftar komentar" value={s.showGift} onChange={(showGift) => onChange({ showGift })} />

@@ -38,20 +38,24 @@ export function SourceCard({ platform, no, initial, placeholder, state, message,
             {name || STATE_LABEL[state]}
             {no && title ? <small>{title}</small> : null}
           </span>
-          {state === 'connected' && showStats ? (
+          {state === 'connected' && showStats && platform !== 'twitch' && !(platform === 'kick' && !stats.viewers) ? (
             <span class="stats">
               <span title="Penonton saat ini">
                 <Icon name="eye" size={14} />
                 {fmt(stats.viewers)}
               </span>
-              <span title="Total penonton (perkiraan sejak terhubung)">
-                <Icon name="users" size={14} />
-                {fmt(stats.totalViewers)}
-              </span>
-              <span title="Like">
-                <Icon name="heart" size={14} />
-                {fmt(stats.likes)}
-              </span>
+              {platform === 'kick' ? null : (
+                <>
+                  <span title="Total penonton (perkiraan sejak terhubung)">
+                    <Icon name="users" size={14} />
+                    {fmt(stats.totalViewers)}
+                  </span>
+                  <span title="Like">
+                    <Icon name="heart" size={14} />
+                    {fmt(stats.likes)}
+                  </span>
+                </>
+              )}
             </span>
           ) : null}
           <button class="btn-quiet" onClick={onDisconnect}>

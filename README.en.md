@@ -2,7 +2,7 @@
 
 **Language:** [Bahasa Indonesia](README.md) | English
 
-A lightweight overlay for following **TikTok** and **YouTube** live streams in a small floating window on top of
+A lightweight overlay for following **TikTok**, **YouTube**, **Twitch**, and **Kick** live streams in a small floating window on top of
 other apps (for example games). It shows comments, current viewers, total viewers, and likes in real time.
 
 > [Reporting problems](#reporting-problems).
@@ -12,14 +12,16 @@ for TikTok and [`youtubei.js`](https://github.com/LuanRT/YouTube.js) for YouTube
 
 ## Features
 
-- TikTok and YouTube can be connected **at the same time**. Comments from both appear in a single list; a source
-  tag (TT / YT) shows up automatically when both platforms are active.
+- TikTok, YouTube, Twitch, and Kick can be connected **at the same time**. Comments from all of them appear in a single list; a source
+  tag shows up automatically when several lives are active.
 - **Several lives at once:** up to 6, including two YouTube lives on the same channel (e.g. a regular live and Shorts). Their
   comments are numbered (YT 1, YT 2) so you can tell them apart.
 - Per-live stats: current viewers, total viewers, and likes.
 - TikTok: gifts with their real images, gifter level badge, team badge (heart, when readable), and join notifications at the
   bottom. Gifts, follows, and shares appear as colored cards with a symbol, so they stand apart from normal comments.
 - YouTube: Super Chats, Super Stickers, and new members appear as colored rows with the amount.
+- Twitch: comments, emotes, roles (Host, Mod, VIP, Sub), Bits, subs, gifted subs, and raids. No login.
+- Kick: comments, emotes, roles, subs, gifted subs, hosts, and Kicks, through an unofficial route.
 - **OBS overlay:** comments, gifts, follows, and shares can be shown to your viewers through a Browser Source with a
   transparent background. Bubble style, animation, and position are set in the app (see *OBS overlay*).
 - **Phone monitor:** read comments in your phone's browser on the same WiFi (see *Phone monitor*).
@@ -47,7 +49,8 @@ If you do not want to trust a prebuilt installer, you can build it yourself from
 2. **TikTok:** enter the username of someone who is live (with or without @, or paste the live link), then click **Hubungkan** (Connect).
 3. **YouTube:** enter a live link (watch, `youtu.be`, `/live/`), a video ID, or an `@handle` / channel link, then click **Hubungkan** (Connect).
    For a handle or channel, the app looks for the stream that is currently live on that channel.
-4. **More lives:** click **TikTok** or **YouTube** in the *Tambah live* (Add live) row. For two lives on the same YouTube channel,
+4. **Twitch and Kick:** click the platform in the *Tambah live* (Add live) row, enter the channel name or paste its link, then click **Hubungkan**.
+5. **More lives:** click a platform in the *Tambah live* row. For two lives on the same YouTube channel,
    paste each video link, because an `@handle` only finds one of them.
 
 Once connected, the input field turns into a status row. Click **Putuskan** (Disconnect) on the platform you want to stop.
@@ -80,9 +83,9 @@ list only, no buttons.
 1. Open *Pengaturan > Overlay OBS*, turn on **Aktifkan overlay**, then click **Salin alamat** (copy address).
 2. In OBS: **Sources, Add, Browser**, paste the URL, and set the width and height (for example 500 x 700). OBS Browser
    Sources are transparent by default.
-3. Connect TikTok and/or YouTube in the app as usual. Comments show up in OBS.
+3. Connect your lives in the app as usual. Comments show up in OBS.
 
-Shown: TikTok and YouTube comments (including YouTube Super Chats, members, and gifts), TikTok gifts, and follow and share
+Shown: comments from every platform (including YouTube Super Chats, members, and gifts), TikTok gifts, and follow and share
 notifications. Join notifications are not shown.
 
 The look is set on the same page and changes in OBS immediately, without touching the URL: bubble style (dark, light, glass,
@@ -124,6 +127,16 @@ encrypted (HTTP), so use it on your home WiFi rather than public WiFi.
 - TikTok "Total" is an estimate: unique viewers detected (joins, comments, likes, gifts) since Connect, at least as
   large as the peak viewer count.
 
+**Twitch**
+- Viewer count, profile photos, and follow notifications are not available: Twitch only provides them to a signed-in account.
+- The app cannot tell whether a channel is live: its chat connects either way.
+
+**Kick**
+- Chat is read through the unofficial route kick.com itself uses, so it can stop working if Kick changes its systems.
+- Some internet providers block kick.com. The app then cannot look up channels or viewer counts. If you know the channel's
+  chatroom ID (a number), enter it instead of the channel name; comments can still be read.
+- Follow notifications and profile photos are not available yet.
+
 **YouTube**
 - `youtubei.js` is also unofficial: no API key and no quota, but it can stop working if YouTube changes its systems.
   If that happens, update it: `npm update youtubei.js`.
@@ -156,7 +169,7 @@ encrypted (HTTP), so use it on your home WiFi rather than public WiFi.
 Open the **Issues** tab, click **New issue**, and choose *Laporan bug / Bug report*. The form asks for:
 - the app version (see the installer file name or the Releases page) and your Windows version,
 - what happened and how to reproduce it,
-- the text from the **TikTok / YouTube diagnostics** (Settings, **Buat laporan**) for number or comment problems,
+- the text from the **diagnostics** (Settings, **Buat laporan**) for number or comment problems,
 - the contents of `startup.log` and `error.log` if the app will not open.
 
 Do not paste API keys or personal data into a report.
@@ -203,9 +216,9 @@ The watermark picture is `src/renderer/src/assets/avatar.png`.
 
 ## Disclaimer
 
-This project is **not affiliated with, endorsed by, or sponsored by** TikTok (ByteDance) or YouTube (Google). It uses
+This project is **not affiliated with, endorsed by, or sponsored by** TikTok (ByteDance), YouTube (Google), Twitch, or Kick. It uses
 unofficial libraries to read live data, which may conflict with each platform's terms of service and can stop working at
-any time. Use at your own risk. TikTok and YouTube names and trademarks belong to their respective owners.
+any time. Use at your own risk. TikTok, YouTube, Twitch, and Kick names and trademarks belong to their respective owners.
 
 ## License
 

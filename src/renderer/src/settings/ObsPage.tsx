@@ -168,7 +168,7 @@ export function ObsPage({ settings, onChange }: PageProps) {
         <Toggle label="Share" value={c.share} onChange={(share) => set({ share })} />
         <Segment label="Penanda platform" value={c.tag} options={[['auto', 'Otomatis'], ['on', 'Selalu'], ['off', 'Mati']]} onChange={(tag) => set({ tag })} />
         {c.tag !== 'off' ? (
-          <Segment label="Bentuk penanda" value={c.tagStyle} options={[['logo', 'Logo'], ['text', 'TT / YT']]} onChange={(tagStyle) => set({ tagStyle })} />
+          <Segment label="Bentuk penanda" value={c.tagStyle} options={[['logo', 'Logo'], ['text', 'Singkatan']]} onChange={(tagStyle) => set({ tagStyle })} />
         ) : null}
       </Group>
     </>

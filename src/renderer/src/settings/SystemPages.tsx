@@ -143,6 +143,7 @@ function TikTokDiag({ name, d }: { name: string; d: Diag }) {
 export function DiagnosticsPage() {
   const [list] = usePoll(() => window.overlay.getDiag(), 2000)
   const [yt, setYt] = useState('')
+  const [chat, setChat] = useState('')
   if (!list) return null
   return (
     <>
@@ -163,6 +164,19 @@ export function DiagnosticsPage() {
           )}
         </div>
         {yt ? <textarea class="report" readOnly value={yt} aria-label="Laporan YouTube" /> : null}
+      </Group>
+      <Group title="Twitch dan Kick" note="Chat Kick dibaca lewat jalur tidak resmi, jadi bisa berhenti berfungsi bila Kick mengubah sistemnya.">
+        <div class="set-row">
+          <span class="set-label">Laporan Twitch dan Kick</span>
+          {chat ? (
+            <CopyButton text={chat} />
+          ) : (
+            <button class="btn-soft" onClick={() => void window.overlay.getChatReport().then(setChat)}>
+              Buat laporan
+            </button>
+          )}
+        </div>
+        {chat ? <textarea class="report" readOnly value={chat} aria-label="Laporan Twitch dan Kick" /> : null}
       </Group>
     </>
   )

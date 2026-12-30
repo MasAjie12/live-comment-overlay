@@ -4,11 +4,27 @@
  * textContent (tidak pernah innerHTML), dan gambar hanya dari alamat https.
  */
 
-// Logo disederhanakan dari path publik (Simple Icons, 24x24). Nama dan logo TikTok / YouTube milik pemiliknya masing-masing.
+// Logo disederhanakan dari path publik (Simple Icons, 24x24). Nama dan logo platform milik pemiliknya masing-masing.
 export const TIKTOK_PATH =
   'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z'
 export const YOUTUBE_PATH =
   'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z'
+
+export const TWITCH_PATH =
+  'M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z'
+export const KICK_PATH =
+  'M1.333 0h8v5.333H12V2.667h2.667V0h8v8H20v2.667h-2.667v2.666H20V16h2.667v8h-8v-2.667H12v-2.666H9.333V24h-8Z'
+
+/** Nama, singkatan, dan logo ([path, warna]) setiap platform. Logo TikTok tiga lapis, jadi digambar terpisah. */
+export const PLATFORM = {
+  tiktok: { name: 'TikTok', short: 'TT' },
+  youtube: { name: 'YouTube', short: 'YT', logo: [YOUTUBE_PATH, '#ff0033'] },
+  twitch: { name: 'Twitch', short: 'TW', logo: [TWITCH_PATH, '#a970ff'] },
+  kick: { name: 'Kick', short: 'KC', logo: [KICK_PATH, '#53fc18'] }
+}
+
+/** Peran pengirim komentar di Twitch dan Kick */
+export const ROLE = { host: 'Host', mod: 'Mod', vip: 'VIP', sub: 'Sub' }
 
 /** Simbol notifikasi (garis, 24x24), dipakai juga di aplikasi */
 export const ICONS = {
@@ -29,7 +45,7 @@ export const levelTier = (n) => (n >= 40 ? 5 : n >= 30 ? 4 : n >= 20 ? 3 : n >= 
 export const teamTier = (n) => (n >= 30 ? 3 : n >= 15 ? 2 : 1)
 
 export function paidLabel(p) {
-  if (p.kind === 'member') return 'Member baru'
+  if (p.kind === 'member') return p.amount || 'Member baru'
   if (p.kind === 'gift') return p.amount ? 'Gift ' + p.amount : 'Gift'
   if (p.kind === 'sticker') return p.amount ? 'Sticker ' + p.amount : 'Sticker'
   return p.amount || 'Super Chat'
@@ -103,8 +119,8 @@ function buildNotice(r, n, tag) {
 function logo(platform) {
   const svg = svgBox()
   const layers =
-    platform === 'youtube'
-      ? [[YOUTUBE_PATH, '#ff0033', '']]
+    PLATFORM[platform]?.logo
+      ? [PLATFORM[platform].logo]
       : [
           [TIKTOK_PATH, '#25f4ee', 'translate(-0.8 -0.6)'],
           [TIKTOK_PATH, '#fe2c55', 'translate(0.8 0.6)'],
@@ -137,7 +153,7 @@ function buildRow(r, cfg, showTag) {
   let tag = null
   if (showTag) {
     const text = cfg.tagStyle !== 'logo'
-    const mark = el('span', 'src src-' + r.platform + (text ? '' : ' src-logo'), text ? (r.platform === 'tiktok' ? 'TT' : 'YT') : undefined)
+    const mark = el('span', 'src src-' + r.platform + (text ? '' : ' src-logo'), text ? PLATFORM[r.platform]?.short : undefined)
     if (!text) mark.appendChild(logo(r.platform))
     tag = mark
     // Nomor live, bila ada beberapa live di platform yang sama
@@ -155,6 +171,7 @@ function buildRow(r, cfg, showTag) {
   const head = el('span', 'o-head')
   if (tag) head.appendChild(tag)
   if (cfg.badges && r.level) head.appendChild(el('span', 'lv lv-' + levelTier(r.level), String(r.level)))
+  if (cfg.badges && ROLE[r.role]) head.appendChild(el('span', 'role role-' + r.role, ROLE[r.role]))
   if (cfg.badges && r.team) {
     const team = el('span', 'team team-' + teamTier(r.team))
     team.append(el('i'), String(r.team))
@@ -169,7 +186,7 @@ function buildRow(r, cfg, showTag) {
     for (const p of r.parts) {
       if (p.t !== 'emoji') txt.appendChild(document.createTextNode(String(p.v || '')))
       else if (isHttps(p.url)) {
-        const im = image(p.url, 'emoji', p.alt || '', () => im.remove())
+        const im = image(p.url, 'emoji', p.alt || '', () => im.replaceWith(p.alt || ''))
         txt.appendChild(im)
       }
     }

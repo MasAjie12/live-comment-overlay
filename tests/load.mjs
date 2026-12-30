@@ -24,7 +24,9 @@ export async function load(...files) {
   const outfile = join(dir, `${Math.random().toString(36).slice(2)}.mjs`)
   await build({
     stdin: { contents: files.map((f) => `export * from './src/${f}'`).join('\n'), resolveDir: process.cwd() },
-    bundle: true, platform: 'node', format: 'esm', outfile, plugins: [stubs], external: ['tiktok-live-connector'], logLevel: 'error'
+    bundle: true, platform: 'node', format: 'esm', outfile, plugins: [stubs], external: ['tiktok-live-connector'], logLevel: 'error',
+    // ws memakai require() untuk modul bawaan Node
+    banner: { js: `import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);` }
   })
   return import(pathToFileURL(outfile).href)
 }

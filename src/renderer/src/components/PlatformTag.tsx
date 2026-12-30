@@ -1,9 +1,8 @@
 import type { Platform } from '../../../shared/types'
 import { PLATFORM_NAME } from '../../../shared/sources'
-import { TIKTOK_PATH, YOUTUBE_PATH } from '../../../web/feed.js'
+import { PLATFORM, TIKTOK_PATH } from '../../../web/feed.js'
 
-
-/** Penanda kecil sumber (TikTok / YouTube): teks "TT" / "YT" atau logo, sesuai pengaturan */
+/** Penanda kecil sumber: teks (mis. "TT") atau logo, sesuai pengaturan */
 export function PlatformTag({ platform, no, mode = 'logo' }: { platform: Platform; no?: number; mode?: 'text' | 'logo' }) {
   if (no) {
     return (
@@ -16,15 +15,16 @@ export function PlatformTag({ platform, no, mode = 'logo' }: { platform: Platfor
   if (mode === 'text') {
     return (
       <span class={`src src-${platform}`} title={PLATFORM_NAME[platform]}>
-        {platform === 'tiktok' ? 'TT' : 'YT'}
+        {PLATFORM[platform].short}
       </span>
     )
   }
+  const logo = PLATFORM[platform].logo
   return (
     <span class="src src-logo" title={PLATFORM_NAME[platform]} role="img" aria-label={PLATFORM_NAME[platform]}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        {platform === 'youtube' ? (
-          <path fill="#ff0033" fill-rule="evenodd" d={YOUTUBE_PATH} />
+        {logo ? (
+          <path fill={logo[1]} fill-rule="evenodd" d={logo[0]} />
         ) : (
           <g>
             <path transform="translate(-0.8 -0.6)" fill="#25f4ee" d={TIKTOK_PATH} />

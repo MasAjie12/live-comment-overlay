@@ -17,6 +17,7 @@ const api: OverlayApi = {
   getMemory: () => ipcRenderer.invoke('app:memory'),
   getDiag: () => ipcRenderer.invoke('app:diag'),
   getYoutubeReport: () => ipcRenderer.invoke('youtube:report'),
+  getChatReport: () => ipcRenderer.invoke('chat:report'),
   getOverlayInfo: () => ipcRenderer.invoke('overlay:info'),
   testOverlay: () => ipcRenderer.invoke('overlay:test'),
   getMobileInfo: () => ipcRenderer.invoke('mobile:info'),

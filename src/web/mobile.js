@@ -1,4 +1,4 @@
-import { createFeed } from './feed.js'
+import { PLATFORM, createFeed } from './feed.js'
 import { openStream } from './stream.js'
 
 const $ = (id) => document.getElementById(id)
@@ -60,7 +60,7 @@ function drawSources() {
     line.className = 'source'
     const who = document.createElement('span')
     who.className = 'who'
-    who.textContent = (st.platform === 'tiktok' ? 'TikTok' : 'YouTube') + (st.no ? ' ' + st.no : '') + (st.username ? ' · ' + st.username : '') + ' '
+    who.textContent = PLATFORM[st.platform].name + (st.no ? ' ' + st.no : '') + (st.username ? ' · ' + st.username : '') + ' '
     const s = document.createElement('span')
     s.className = 'state' + (st.state === 'connected' ? ' live' : '')
     s.textContent = STATE[st.state] || ''
@@ -70,7 +70,7 @@ function drawSources() {
     if (v) {
       const nums = document.createElement('span')
       nums.className = 'nums'
-      for (const [value, label] of [[v.viewers, 'penonton'], [v.likes, 'suka']]) {
+      for (const [value, label] of [[v.viewers, 'penonton'], ...(st.platform === 'kick' ? [] : [[v.likes, 'suka']])]) {
         const n = document.createElement('span')
         const small = document.createElement('small')
         small.textContent = label

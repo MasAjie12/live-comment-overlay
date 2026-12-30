@@ -2,7 +2,7 @@
 
 **Bahasa:** Indonesia | [English](README.en.md)
 
-Overlay ringan untuk memantau live **TikTok** dan **YouTube** dari jendela kecil yang mengambang di atas
+Overlay ringan untuk memantau live **TikTok**, **YouTube**, **Twitch**, dan **Kick** dari jendela kecil yang mengambang di atas
 aplikasi lain (misalnya game). Menampilkan komentar, jumlah penonton, total penonton, dan like secara
 realtime.
 
@@ -13,14 +13,16 @@ untuk TikTok dan [`youtubei.js`](https://github.com/LuanRT/YouTube.js) untuk You
 
 ## Fitur
 
-- TikTok dan YouTube bisa tersambung **bersamaan**. Komentar keduanya tampil dalam satu daftar; penanda sumber
-  (TT / YT) muncul otomatis saat dua platform aktif.
+- TikTok, YouTube, Twitch, dan Kick bisa tersambung **bersamaan**. Komentar semuanya tampil dalam satu daftar; penanda sumber
+  muncul otomatis saat beberapa live aktif.
 - **Beberapa live sekaligus:** sampai 6 live, termasuk dua live YouTube di channel yang sama (mis. live biasa dan Shorts).
   Komentarnya diberi nomor (YT 1, YT 2) supaya asalnya terlihat.
 - Statistik per live: penonton saat ini, total penonton, dan like.
 - TikTok: gift dengan gambar aslinya, badge level gifter, badge team (hati, bila terbaca), serta notifikasi bergabung di bagian
   bawah. Gift, follow, dan share tampil sebagai kartu berwarna dengan simbol, sehingga berbeda dari komentar biasa.
 - YouTube: Super Chat, Super Sticker, dan member baru tampil sebagai baris berwarna dengan nominalnya.
+- Twitch: komentar, emote, peran (Host, Mod, VIP, Sub), Bits, langganan, hadiah langganan, dan raid. Tanpa login.
+- Kick: komentar, emote, peran, langganan, hadiah langganan, host, dan Kicks, lewat jalur tidak resmi.
 - **Overlay untuk OBS:** komentar, gift, follow, dan share bisa ditampilkan ke penonton lewat Browser Source dengan latar
   transparan. Gaya bubble, animasi, dan posisinya diatur dari aplikasi (lihat bagian *Overlay untuk OBS*).
 - **Pantau lewat HP:** baca komentar dari browser HP di WiFi yang sama (lihat bagian *Pantau lewat HP*).
@@ -51,7 +53,8 @@ Kalau tidak percaya pada installer, kamu bisa membangunnya sendiri dari kode sum
 3. **YouTube:** isi link live (watch, `youtu.be`, `/live/`), video ID, atau `@handle` / link channel, lalu klik **Hubungkan**.
    Untuk handle atau channel, aplikasi mencari live yang sedang berjalan di channel itu.
 
-4. **Live tambahan:** klik **TikTok** atau **YouTube** di baris *Tambah live*, lalu isi seperti di atas. Untuk dua live di channel
+4. **Twitch dan Kick:** klik platformnya di baris *Tambah live*, isi nama channel atau tempel link-nya, lalu klik **Hubungkan**.
+5. **Live tambahan:** klik platformnya di baris *Tambah live*, lalu isi seperti di atas. Untuk dua live di channel
    YouTube yang sama, tempel link videonya masing-masing, karena `@handle` hanya menemukan satu live.
 
 Setelah terhubung, kolom input berubah menjadi baris status. Klik **Putuskan** pada platform yang ingin dihentikan.
@@ -91,9 +94,9 @@ hanya daftar komentar, tanpa tombol.
 1. Buka *Pengaturan > Overlay OBS*, nyalakan **Aktifkan overlay**, lalu klik **Salin alamat**.
 2. Di OBS: **Sources, Add, Browser**, tempel URL tadi, lalu atur lebar dan tinggi (mis. 500 x 700). Jangan
    mencentang pengaturan yang memberi latar. Browser Source OBS transparan secara bawaan.
-3. Hubungkan TikTok dan/atau YouTube di aplikasi seperti biasa. Komentar muncul di OBS.
+3. Hubungkan live di aplikasi seperti biasa. Komentar muncul di OBS.
 
-Yang ditampilkan: komentar TikTok dan YouTube (termasuk Super Chat, member, dan gift YouTube), gift TikTok, serta
+Yang ditampilkan: komentar dari semua platform (termasuk Super Chat, member, dan gift YouTube), gift TikTok, serta
 notifikasi follow dan share. Notifikasi bergabung tidak ditampilkan.
 
 Tampilan diatur dari halaman yang sama dan langsung berubah di OBS, tanpa mengubah alamat:
@@ -143,6 +146,16 @@ membuat kode baru dan memutus HP yang sedang terhubung. WiFi tamu sering memblok
 - "Total" TikTok adalah perkiraan: penonton unik yang terdeteksi (masuk, komentar, like, gift) sejak terhubung, minimal
   sebesar puncak jumlah penonton.
 
+**Twitch**
+- Jumlah penonton, foto profil, dan notifikasi follow tidak tersedia, karena Twitch hanya memberikannya lewat akun yang login.
+- Aplikasi tidak bisa membedakan channel yang sedang live dan yang tidak: chat-nya tetap tersambung.
+
+**Kick**
+- Chat dibaca lewat jalur tidak resmi yang dipakai situs kick.com, jadi bisa berhenti berfungsi bila Kick mengubah sistemnya.
+- Sebagian provider internet memblokir kick.com. Bila begitu, aplikasi tidak bisa mencari channel atau membaca jumlah
+  penonton. Kalau kamu tahu ID chatroom channel-nya (angka), isikan ID itu sebagai ganti nama channel; komentarnya tetap bisa dibaca.
+- Notifikasi follow dan foto profil belum tersedia.
+
 **YouTube**
 - `youtubei.js` juga library tidak resmi: tanpa API key dan tanpa kuota, tapi bisa berhenti bekerja jika YouTube
   mengubah sistemnya. Jika itu terjadi, update: `npm update youtubei.js`.
@@ -175,7 +188,7 @@ membuat kode baru dan memutus HP yang sedang terhubung. WiFi tamu sering memblok
 Buka tab **Issues**, klik **New issue**, lalu pilih *Laporan bug*. Formulirnya meminta:
 - versi aplikasi (lihat nama berkas installer atau halaman Releases) dan versi Windows,
 - apa yang terjadi dan langkah untuk mengulangnya,
-- teks dari **Diagnostik TikTok / YouTube** (Pengaturan, **Buat laporan**) untuk masalah angka atau komentar,
+- teks dari **Diagnostik** (Pengaturan, **Buat laporan**) untuk masalah angka atau komentar,
 - isi `startup.log` dan `error.log` jika aplikasi tidak mau terbuka.
 
 Jangan menempel API key atau data pribadi di laporan.
@@ -236,10 +249,10 @@ Foto di watermark ada di `src/renderer/src/assets/avatar.png`.
 
 ## Disclaimer
 
-Proyek ini **tidak berafiliasi dengan, tidak didukung, dan tidak disponsori** oleh TikTok (ByteDance) maupun YouTube
+Proyek ini **tidak berafiliasi dengan, tidak didukung, dan tidak disponsori** oleh TikTok (ByteDance), Twitch, Kick, maupun YouTube
 (Google). Aplikasi ini memakai library tidak resmi untuk membaca data live, yang dapat bertentangan dengan ketentuan
 layanan masing-masing platform dan bisa berhenti bekerja kapan saja. Gunakan dengan risiko sendiri. Nama dan merek
-dagang TikTok dan YouTube adalah milik pemiliknya masing-masing.
+dagang TikTok, YouTube, Twitch, dan Kick adalah milik pemiliknya masing-masing.
 
 ## Lisensi
 

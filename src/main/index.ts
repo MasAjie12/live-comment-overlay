@@ -292,6 +292,7 @@ function registerIpc(): void {
   ipcMain.handle('app:memory', () => memoryMB())
   ipcMain.handle('app:diag', () => sources.diag())
   ipcMain.handle('youtube:report', () => sources.youtubeReport())
+  ipcMain.handle('chat:report', () => sources.chatReport())
   ipcMain.handle('app:minimize', () => win?.minimize())
   ipcMain.handle('app:quit', () => app.quit())
   // Hanya URL yang persis sama dengan salah satu LINKS yang boleh dibuka

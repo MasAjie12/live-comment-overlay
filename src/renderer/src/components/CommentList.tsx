@@ -1,12 +1,19 @@
 import { Component, type JSX } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { ChatItem, Settings } from '../../../shared/types'
-import { hueOf, levelTier, NOTICE_TEXT, paidLabel, teamTier } from '../../../web/feed.js'
+import { hueOf, levelTier, NOTICE_TEXT, paidLabel, ROLE, teamTier } from '../../../web/feed.js'
 import { GiftImage } from './GiftStrip'
 import { Icon } from './Icon'
 import { PlatformTag } from './PlatformTag'
 
 const hide = (e: Event): void => void ((e.currentTarget as HTMLElement).style.display = 'none')
+
+/** Emote yang gambarnya gagal dimuat diganti namanya, supaya komentar tidak tampil kosong */
+function Emote({ url, alt }: { url: string; alt: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return <>{alt}</>
+  return <img class="emoji" src={url} alt={alt} title={alt} decoding="async" referrerpolicy="no-referrer" onError={() => setFailed(true)} />
+}
 
 const keyOf = (c: ChatItem): string => `${c.source}-${c.id}`
 
@@ -78,6 +85,7 @@ class Comment extends Component<RowProps> {
                   {c.level}
                 </span>
               ) : null}
+              {showLevel && c.role ? <span class={`role role-${c.role}`}>{ROLE[c.role]}</span> : null}
               {showTeam && c.team ? (
                 <span class={`team team-${teamTier(c.team)}`} title={`Level team ${c.team}`}>
                   <i />
@@ -90,7 +98,7 @@ class Comment extends Component<RowProps> {
             <span class="comment-text">
               {c.parts
                 ? c.parts.map((p, i) =>
-                    p.t === 'text' ? p.v : <img key={i} class="emoji" src={p.url} alt={p.alt} title={p.alt} decoding="async" referrerpolicy="no-referrer" onError={hide} />
+                    p.t === 'text' ? p.v : <Emote key={i} url={p.url} alt={p.alt} />
                   )
                 : c.text}
             </span>

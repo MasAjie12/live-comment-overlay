@@ -28,6 +28,7 @@ export function toRows(b: Batch, nextId: () => string, now: number, no?: number)
       parts: parts?.length ? parts : undefined,
       paid: c.paid,
       level: c.level,
+      role: c.role,
       team: c.team
     })
   }

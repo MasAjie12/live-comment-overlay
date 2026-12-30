@@ -14,15 +14,17 @@
     "dist": "electron-vite build && electron-builder --win nsis --x64",
     "dist:portable": "electron-vite build && electron-builder --win portable --x64",
     "docs:sync": "node -e \"for (const f of ['feed.js','feed.css','badges.css']) fs.copyFileSync('src/web/'+f, 'docs/overlay/'+f)\"",
-    "test": "node --test tests/tiktok.test.mjs tests/web.test.mjs"
+    "test": "node --test tests/tiktok.test.mjs tests/web.test.mjs tests/chat.test.mjs"
   },
   "dependencies": {
     "tiktok-live-connector": "^2.0.0",
+    "ws": "^8.23.4",
     "youtubei.js": "^13.1.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.9.0",
     "@types/node": "^20.14.0",
+    "@types/ws": "^8.18.2",
     "electron": "^33.0.0",
     "electron-builder": "^25.1.0",
     "electron-vite": "^2.3.0",

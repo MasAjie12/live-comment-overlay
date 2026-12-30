@@ -2,7 +2,8 @@ import type { ConnState, Platform, Source } from './types'
 
 /** Batas jumlah live yang bisa dipantau bersamaan; setiap live memakai satu koneksi sendiri */
 export const MAX_SOURCES = 6
-export const PLATFORM_NAME: Record<Platform, string> = { tiktok: 'TikTok', youtube: 'YouTube' }
+export const PLATFORM_NAME: Record<Platform, string> = { tiktok: 'TikTok', youtube: 'YouTube', twitch: 'Twitch', kick: 'Kick' }
+export const PLATFORMS = Object.keys(PLATFORM_NAME) as Platform[]
 
 export const isBusy = (s: ConnState | undefined): boolean => s === 'connecting' || s === 'connected' || s === 'reconnecting'
 
@@ -22,7 +23,7 @@ export function cleanSources(raw: unknown, fallback: Source[]): Source[] {
   if (!Array.isArray(raw)) return fallback
   const out: Source[] = []
   for (const r of raw) {
-    if ((r?.platform !== 'tiktok' && r?.platform !== 'youtube') || !/^[\w-]{1,24}$/.test(String(r.id))) continue
+    if (!PLATFORMS.includes(r?.platform) || !/^[\w-]{1,24}$/.test(String(r.id))) continue
     if (out.length >= MAX_SOURCES || out.some((s) => s.id === String(r.id))) continue
     out.push({ id: String(r.id), platform: r.platform, input: String(r.input ?? '').slice(0, 200) })
   }

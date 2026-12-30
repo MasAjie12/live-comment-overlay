@@ -1,12 +1,17 @@
 import { MAX_SOURCES, PLATFORM_NAME } from '../shared/sources'
 import type { Platform, Settings, SourceDiag } from '../shared/types'
 import { loadSettings, saveSettings } from './settings'
+import { ChatSocket } from './chatSocket'
+import { KickService } from './kick'
 import { TikTokService } from './tiktok'
+import { TwitchService } from './twitch'
 import { YouTubeService } from './youtube'
+
+const SERVICES = { tiktok: TikTokService, youtube: YouTubeService, twitch: TwitchService, kick: KickService }
 
 /** Daftar live yang dipantau. Setiap live punya koneksi sendiri, jadi gangguan di satu live tidak memengaruhi yang lain. */
 export class Sources {
-  private services = new Map<string, TikTokService | YouTubeService>()
+  private services = new Map<string, TikTokService | YouTubeService | ChatSocket>()
 
   private find(id: string) {
     return loadSettings().sources.find((s) => s.id === id)
@@ -18,7 +23,7 @@ export class Sources {
     saveSettings({ sources: loadSettings().sources.map((s) => (s.id === id ? { ...s, input } : s)) })
     let service = this.services.get(id)
     if (!service) {
-      service = src.platform === 'tiktok' ? new TikTokService(id) : new YouTubeService(id)
+      service = new SERVICES[src.platform](id)
       this.services.set(id, service)
     }
     await service.connect(input)
@@ -32,7 +37,7 @@ export class Sources {
     const { sources } = loadSettings()
     if (sources.length >= MAX_SOURCES || !Object.hasOwn(PLATFORM_NAME, platform)) return loadSettings()
     // ID tidak pernah dipakai ulang, supaya komentar dari live yang sudah dihapus tidak tertukar
-    const id = `${platform[0]}${Date.now().toString(36)}`
+    const id = `${platform.slice(0, 2)}${Date.now().toString(36)}`
     return saveSettings({ sources: [...sources, { id, platform, input: '' }] })
   }
 
@@ -45,7 +50,7 @@ export class Sources {
   }
 
   onResume(): void {
-    for (const s of this.services.values()) if (s instanceof TikTokService) s.onResume()
+    for (const s of this.services.values()) if (!(s instanceof YouTubeService)) s.onResume()
   }
 
   diag(): SourceDiag[] {
@@ -58,6 +63,11 @@ export class Sources {
   youtubeReport(): string {
     const reports = [...this.services.values()].filter((s) => s instanceof YouTubeService).map((s) => (s as YouTubeService).getReport())
     return reports.join('\n\n==============================\n\n') || 'Belum ada live YouTube yang dihubungkan.'
+  }
+
+  chatReport(): string {
+    const reports = [...this.services.values()].flatMap((s) => (s instanceof ChatSocket ? [s.getReport()] : []))
+    return reports.join('\n\n') || 'Belum ada live Twitch atau Kick yang dihubungkan.'
   }
 
   dispose(): void {

@@ -1,12 +1,15 @@
 import type { ObsConfig } from './obs'
 
-export type Platform = 'tiktok' | 'youtube'
+export type Platform = 'tiktok' | 'youtube' | 'twitch' | 'kick'
+
+/** Hanya Twitch dan Kick: peran pengirim komentar di channel itu */
+export type Role = 'host' | 'mod' | 'vip' | 'sub'
 
 /** Satu live yang dipantau */
 export interface Source {
   id: string
   platform: Platform
-  /** TikTok: username. YouTube: link live, video ID, atau @handle */
+  /** TikTok: username. YouTube: link live, video ID, atau @handle. Twitch dan Kick: nama channel atau link */
   input: string
 }
 
@@ -19,10 +22,10 @@ export type ConnState =
   | 'ended'
   | 'error'
 
-/** Komentar berbayar / khusus YouTube: Super Chat, Super Sticker, atau member baru */
+/** Komentar berbayar / khusus: Super Chat, Super Sticker, Bits, member atau subscriber baru */
 export interface PaidInfo {
   kind: 'superchat' | 'sticker' | 'member' | 'gift'
-  /** mis. "Rp50.000" atau "$5.00" (teks asli dari YouTube) */
+  /** mis. "Rp50.000", "$5.00", "100 Bits". Untuk 'member': label yang menggantikan "Member baru" */
   amount?: string
   /** Hanya gift dan sticker: gambar aslinya */
   image?: string
@@ -44,7 +47,8 @@ export interface ChatItem {
   avatar?: string
   /** Level gifter (badge level gift) pengirim komentar, jika terbaca */
   level?: number
-  /** Hanya YouTube: Super Chat / Super Sticker / membership */
+  role?: Role
+  /** Komentar berbayar atau langganan */
   paid?: PaidInfo
   /** Hanya diisi bila komentar memuat emoji gambar; jika tidak ada, pakai `text` */
   parts?: ChatPart[]
@@ -231,6 +235,8 @@ export interface OverlayApi {
   getDiag(): Promise<SourceDiag[]>
   /** Laporan diagnostik YouTube (teks) untuk mencari field total penonton */
   getYoutubeReport(): Promise<string>
+  /** Laporan diagnostik Twitch dan Kick (teks) */
+  getChatReport(): Promise<string>
   getOverlayInfo(): Promise<ServerInfo>
   getMobileInfo(): Promise<ServerInfo>
   /** Kirim beberapa komentar contoh ke overlay OBS */
@@ -269,6 +275,7 @@ export interface FeedRow {
   parts?: ChatPart[]
   paid?: PaidInfo
   level?: number
+  role?: Role
   team?: number
   /** Hanya gift: gambar dan jumlahnya */
   image?: string

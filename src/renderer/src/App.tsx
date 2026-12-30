@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
 import type { ChatItem, ConnState, EventItem, GiftItem, Platform, Settings, Stats, UpdateState } from '../../shared/types'
-import { MAX_SOURCES, PLATFORM_NAME, isBusy, sourceNo } from '../../shared/sources'
+import { MAX_SOURCES, PLATFORMS, PLATFORM_NAME, isBusy, sourceNo } from '../../shared/sources'
 import { Header } from './components/Header'
 import { SourceCard } from './components/SourceCard'
 import { PlatformTag } from './components/PlatformTag'
@@ -36,7 +36,7 @@ interface Live {
   stats: Stats
 }
 const IDLE: Live = { state: 'idle', username: '', stats: EMPTY_STATS }
-const PLACEHOLDER: Record<Platform, string> = { tiktok: 'Username TikTok', youtube: 'Link live atau @handle YouTube' }
+const PLACEHOLDER: Record<Platform, string> = { tiktok: 'Username TikTok', youtube: 'Link live atau @handle YouTube', twitch: 'Nama channel Twitch', kick: 'Nama channel Kick' }
 
 /** Status gabungan untuk header: yang aktif menang atas yang gagal/idle */
 function aggregate(all: ConnState[]): ConnState {
@@ -209,7 +209,7 @@ export function App() {
           {sources.length < MAX_SOURCES ? (
             <div class="source-add">
               Tambah live
-              {(['tiktok', 'youtube'] as const).map((p) => (
+              {PLATFORMS.map((p) => (
                 <button class="btn-quiet" key={p} aria-label={`Tambah live ${PLATFORM_NAME[p]}`} onClick={() => editSources(window.overlay.addSource(p))}>
                   <PlatformTag platform={p} />
                   {PLATFORM_NAME[p]}
