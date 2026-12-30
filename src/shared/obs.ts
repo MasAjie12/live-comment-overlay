@@ -66,6 +66,9 @@ export const OBS_DEFAULTS: ObsConfig = {
   share: true
 }
 
+/** Gambar gift Rose dari server TikTok, dipakai pada contoh dan pratinjau */
+export const SAMPLE_GIFT_IMAGE = 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eba3a9bb85c33e017f3648eaf88d7189~tplv-obj.png'
+
 const RANGES: Partial<Record<keyof ObsConfig, [number, number]>> = {
   opacity: [20, 100],
   radius: [0, 40],

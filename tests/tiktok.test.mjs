@@ -6,10 +6,11 @@ import { load } from './load.mjs'
 const { TikTokService, onBatch, onStatus } = await load('main/tiktok.ts', 'main/bus.ts')
 console.error = () => {}
 
-let conns, plan, chats, gifts, states
+let conns, plan, chats, gifts, events, states
 onBatch((b) => {
   chats.push(...b.chats)
   gifts.push(...b.gifts)
+  events.push(...b.events)
 })
 onStatus((s) => states.push(s.state))
 
@@ -48,7 +49,7 @@ let svc
 beforeEach(async () => {
   mock.timers.reset()
   mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 1_000_000 })
-  conns = []; plan = []; chats = []; gifts = []; states = []
+  conns = []; plan = []; chats = []; gifts = []; events = []; states = []
   svc = new TikTokService(() => null, async () => Fake)
 })
 const texts = () => chats.map((c) => c.text)
@@ -171,4 +172,17 @@ test('gift beruntun hanya tampil saat selesai', async () => {
   g(1, 1, 0); g(2, 5, 1)
   await tick(300)
   assert.deepEqual(gifts.map((x) => [x.gift, x.count, x.diamonds]), [['Rose', 5, 5]])
+})
+
+test('gift, follow, dan share membawa foto pengirim dan gambar gift', async () => {
+  await svc.connect('rani')
+  const user = { displayId: 'b', nickname: 'B', avatarThumb: { urlList: ['https://cdn/a.heic', 'https://cdn/a.webp'] } }
+  const gift = { id: '5', name: 'Rose', type: 2, diamondCount: 1, image: { urlList: ['https://cdn/rose.png'] } }
+  last().msg('WebcastGiftMessage', { common: { msgId: '1' }, user, giftId: '5', gift, repeatCount: 1 })
+  last().msg('WebcastGiftMessage', { common: { msgId: '2' }, user, giftId: '5', repeatCount: 1 })
+  last().msg('WebcastSocialMessage', { common: { msgId: '3' }, user, action: '1' })
+  last().msg('WebcastSocialMessage', { common: { msgId: '4' }, user, action: '3' })
+  await tick(300)
+  assert.deepEqual(gifts.map((g) => [g.gift, g.image, g.avatar]), [['Rose', 'https://cdn/rose.png', 'https://cdn/a.webp'], ['Rose', 'https://cdn/rose.png', 'https://cdn/a.webp']])
+  assert.deepEqual(events.map((e) => [e.kind, e.avatar]), [['follow', 'https://cdn/a.webp'], ['share', 'https://cdn/a.webp']])
 })

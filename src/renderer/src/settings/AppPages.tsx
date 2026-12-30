@@ -31,6 +31,7 @@ export function CommentsPage({ settings: s, onChange }: PageProps) {
       <Group title="Notifikasi TikTok" note="Penanda platform muncul saat TikTok dan YouTube tersambung bersamaan. Pengaturan ini tidak mengubah overlay OBS.">
         <Toggle label="Follow" desc="Di daftar komentar" value={s.showFollow} onChange={(showFollow) => onChange({ showFollow })} />
         <Toggle label="Share" desc="Di daftar komentar" value={s.showShare} onChange={(showShare) => onChange({ showShare })} />
+        <Toggle label="Gift" desc="Di daftar komentar" value={s.showGift} onChange={(showGift) => onChange({ showGift })} />
         <Toggle label="Penonton bergabung" desc="Di baris paling bawah" value={s.showJoin} onChange={(showJoin) => onChange({ showJoin })} />
       </Group>
     </>

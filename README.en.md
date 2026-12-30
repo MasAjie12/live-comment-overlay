@@ -15,8 +15,8 @@ for TikTok and [`youtubei.js`](https://github.com/LuanRT/YouTube.js) for YouTube
 - TikTok and YouTube can be connected **at the same time**. Comments from both appear in a single list; a source
   tag (TT / YT) shows up automatically when both platforms are active.
 - Per-platform stats: current viewers, total viewers, and likes.
-- TikTok: recent gifts, gifter level badge, team badge (heart, when readable), follow and share notifications (shown in the chat list with comments), and
-  join notifications at the bottom.
+- TikTok: gifts with their real images, gifter level badge, team badge (heart, when readable), and join notifications at the
+  bottom. Gifts, follows, and shares appear as colored cards with a symbol, so they stand apart from normal comments.
 - YouTube: Super Chats, Super Stickers, and new members appear as colored rows with the amount.
 - **OBS overlay:** comments, gifts, follows, and shares can be shown to your viewers through a Browser Source with a
   transparent background. Bubble style, animation, and position are set in the app (see *OBS overlay*).
@@ -126,8 +126,7 @@ encrypted (HTTP), so use it on your home WiFi rather than public WiFi.
 - "Total" is YouTube's own total view count (`view_count`). It and the like count are re-fetched every 60 seconds,
   while current viewers update every few seconds. YouTube itself raises the total in chunks, so the number may
   look stuck for a while and then jump.
-- YouTube Gifts (Jewels / Crystals) that reach the chat appear as a purple row with the gift icon and its amount, for
-  example "Gift 100". The gift animation over the video is not shown. This has only been tested with one kind of gift;
+- YouTube Gifts (Jewels / Crystals) that reach the chat appear as a yellow card with the gift image and its amount. The gift animation over the video is not shown. This has only been tested with one kind of gift;
   if a gift does not show up, send the *Diagnostik YouTube* report (the "tipe item chat" section).
 - Chat history from before you connected is not loaded. Streams with chat disabled, private streams, and
   members-only streams cannot be read.

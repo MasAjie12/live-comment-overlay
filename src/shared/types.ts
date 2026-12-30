@@ -16,6 +16,8 @@ export interface PaidInfo {
   kind: 'superchat' | 'sticker' | 'member' | 'gift'
   /** mis. "Rp50.000" atau "$5.00" (teks asli dari YouTube) */
   amount?: string
+  /** Hanya gift dan sticker: gambar aslinya */
+  image?: string
 }
 
 /** Potongan isi komentar bila ada emoji gambar (emoji kustom channel YouTube) */
@@ -35,8 +37,9 @@ export interface ChatItem {
   paid?: PaidInfo
   /** Hanya diisi bila komentar memuat emoji gambar; jika tidak ada, pakai `text` */
   parts?: ChatPart[]
-  /** Hanya TikTok: baris notifikasi (bukan komentar) yang ditampilkan di daftar chat */
-  notice?: 'follow' | 'share'
+  /** Hanya TikTok: baris notifikasi (bukan komentar) yang ditampilkan di daftar chat. Gift: isinya di `gift` */
+  notice?: 'follow' | 'share' | 'gift'
+  gift?: { name: string; count: number; image?: string }
   /** Hanya TikTok: level team (fans club, ikon hati) pengirim komentar, jika terbaca */
   team?: number
 }
@@ -48,6 +51,7 @@ export interface EventItem {
   kind: EventKind
   user: string
   nick: string
+  avatar?: string
 }
 
 export interface GiftItem {
@@ -57,6 +61,9 @@ export interface GiftItem {
   gift: string
   count: number
   diamonds: number
+  avatar?: string
+  /** gambar gift dari TikTok */
+  image?: string
 }
 
 export interface Stats {
@@ -154,6 +161,8 @@ export interface Settings {
   showJoin: boolean
   showFollow: boolean
   showShare: boolean
+  /** Tampilkan gift TikTok di daftar komentar */
+  showGift: boolean
   noAnimation: boolean
   disableGpu: boolean
   clickThrough: boolean
@@ -234,4 +243,7 @@ export interface FeedRow {
   paid?: PaidInfo
   level?: number
   team?: number
+  /** Hanya gift: gambar dan jumlahnya */
+  image?: string
+  count?: number
 }

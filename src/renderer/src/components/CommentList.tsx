@@ -1,10 +1,11 @@
-import { Component } from 'preact'
+import { Component, type JSX } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { ChatItem, Settings } from '../../../shared/types'
-import { hueOf, levelTier, paidLabel, teamTier } from '../../../web/feed.js'
+import { hueOf, levelTier, NOTICE_TEXT, paidLabel, teamTier } from '../../../web/feed.js'
+import { GiftImage } from './GiftStrip'
+import { Icon } from './Icon'
 import { PlatformTag } from './PlatformTag'
 
-const NOTICE_LABEL = { follow: 'mulai mengikuti', share: 'membagikan live' } as const
 const hide = (e: Event): void => void ((e.currentTarget as HTMLElement).style.display = 'none')
 
 interface RowProps {
@@ -16,6 +17,36 @@ interface RowProps {
   showSource: boolean
 }
 
+/** Gift, sticker, follow, dan share: kartu yang berbeda dari komentar */
+function Notice({ c, tag }: { c: ChatItem; tag: JSX.Element | null }) {
+  if (c.notice === 'follow' || c.notice === 'share') {
+    return (
+      <div class={`nt nt-${c.notice}`}>
+        <span class="nt-icon">
+          <Icon name={c.notice} />
+        </span>
+        {tag}
+        <span class="nt-text">
+          <b>{c.nick}</b> {NOTICE_TEXT[c.notice]}
+        </span>
+      </div>
+    )
+  }
+  const p = c.paid
+  const text = c.gift ? `mengirim ${c.gift.name}` : p?.kind === 'sticker' ? 'mengirim Super Sticker' : p?.amount || !c.text ? 'mengirim gift' : c.text
+  const n = c.gift ? (c.gift.count > 1 ? `×${c.gift.count}` : '') : p?.amount
+  return (
+    <div class="nt nt-gift">
+      {tag}
+      <span class="nt-text">
+        <b>{c.nick}</b> {text}
+      </span>
+      <GiftImage src={c.gift?.image ?? p?.image} />
+      {n ? <b class="nt-n">{n}</b> : null}
+    </div>
+  )
+}
+
 /** Isi komentar tidak pernah berubah, jadi baris lama tidak digambar ulang saat komentar baru masuk */
 class Comment extends Component<RowProps> {
   shouldComponentUpdate(next: RowProps): boolean {
@@ -23,42 +54,46 @@ class Comment extends Component<RowProps> {
   }
 
   render({ c, hideAvatars, showLevel, showTeam, sourceStyle, showSource }: RowProps) {
-    const kind = c.notice ? ` notice notice-${c.notice}` : c.paid ? ` paid paid-${c.paid.kind}` : ''
+    const notice = c.notice || c.paid?.kind === 'gift' || c.paid?.kind === 'sticker'
+    const tag = showSource ? <PlatformTag platform={c.platform} mode={sourceStyle} /> : null
+    const kind = notice ? ' notice' : c.paid ? ` paid paid-${c.paid.kind}` : ''
     return (
       <div class={`comment item${kind}`} style={{ '--hue': hueOf(c.user || c.nick) }}>
-        {hideAvatars || c.notice ? null : (
+        {hideAvatars ? null : (
           <span class="avatar" aria-hidden="true">
             {Array.from(c.nick || '?')[0].toUpperCase()}
             {c.avatar ? <img src={c.avatar} referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError={hide} /> : null}
           </span>
         )}
-        <div class="comment-body">
-          <span class="comment-head">
-            {showSource ? <PlatformTag platform={c.platform} mode={sourceStyle} /> : null}
-            {showLevel && c.level ? (
-              <span class={`lv lv-${levelTier(c.level)}`} title={`Level gift ${c.level}`}>
-                {c.level}
-              </span>
-            ) : null}
-            {showTeam && c.team ? (
-              <span class={`team team-${teamTier(c.team)}`} title={`Level team ${c.team}`}>
-                <i />
-                {c.team}
-              </span>
-            ) : null}
-            <span class="comment-name">{c.nick}</span>
-            {c.paid ? <span class="paid-amt">{paidLabel(c.paid)}</span> : null}
-          </span>{' '}
-          <span class="comment-text">
-            {c.notice
-              ? NOTICE_LABEL[c.notice]
-              : c.parts
+        {notice ? (
+          <Notice c={c} tag={tag} />
+        ) : (
+          <div class="comment-body">
+            <span class="comment-head">
+              {tag}
+              {showLevel && c.level ? (
+                <span class={`lv lv-${levelTier(c.level)}`} title={`Level gift ${c.level}`}>
+                  {c.level}
+                </span>
+              ) : null}
+              {showTeam && c.team ? (
+                <span class={`team team-${teamTier(c.team)}`} title={`Level team ${c.team}`}>
+                  <i />
+                  {c.team}
+                </span>
+              ) : null}
+              <span class="comment-name">{c.nick}</span>
+              {c.paid ? <span class="paid-amt">{paidLabel(c.paid)}</span> : null}
+            </span>{' '}
+            <span class="comment-text">
+              {c.parts
                 ? c.parts.map((p, i) =>
                     p.t === 'text' ? p.v : <img key={i} class="emoji" src={p.url} alt={p.alt} title={p.alt} decoding="async" referrerpolicy="no-referrer" onError={hide} />
                   )
                 : c.text}
-          </span>
-        </div>
+            </span>
+          </div>
+        )}
       </div>
     )
   }

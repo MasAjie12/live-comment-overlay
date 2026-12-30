@@ -70,3 +70,30 @@
 .team-3 { background: linear-gradient(100deg, #d6244f, #ff6a3d); }
 
 .emoji { width: 1.35em; height: 1.35em; vertical-align: -0.3em; margin: 0 1px; }
+
+/* Kartu notifikasi: gift (kuning, dengan gambar gift), follow (biru), share (hijau) */
+.nt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-shadow: none;
+  overflow-wrap: anywhere;
+}
+.nt-text { min-width: 0; }
+.nt b { font-weight: 700; }
+.nt-gift { padding: 0.4em 0.8em 0.45em; border-radius: 1em; background: linear-gradient(100deg, #ffd45e, #ff9f43); color: #2e1500; }
+.nt-gift .nt-text b { display: block; font-size: 0.88em; }
+.nt-follow, .nt-share { padding: 0.3em 0.95em 0.3em 0.35em; border-radius: 1.15em; color: #fff; }
+.nt-follow { background: #1f6fe0; }
+.nt-share { background: #0b7d4c; }
+.nt-icon { flex: none; display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: #fff; }
+.nt-icon svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.nt-follow .nt-icon { color: #1f6fe0; }
+.nt-share .nt-icon { color: #0b7d4c; }
+.nt-gift .nt-icon { width: 2em; height: 2em; color: #b4480a; }
+/* Gambar sedikit keluar dari kartu supaya gift langsung terlihat */
+.nt-img { flex: none; width: 3em; height: 3em; margin: -0.55em 0; object-fit: contain; }
+.nt-n { flex: none; font-size: 1.3em; line-height: 1; font-variant-numeric: tabular-nums; }

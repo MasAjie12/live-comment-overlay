@@ -4,7 +4,7 @@ import { request } from 'node:http'
 import { after, test } from 'node:test'
 import { load } from './load.mjs'
 
-const m = await load('main/webServer.ts', 'main/liveFeed.ts', 'main/bus.ts', 'main/updater.ts', 'shared/obs.ts')
+const m = await load('main/webServer.ts', 'main/liveFeed.ts', 'main/bus.ts', 'main/updater.ts', 'main/youtube.ts', 'shared/obs.ts')
 const feed = new m.LiveFeed()
 let token = 'rahasia'
 const make = (scope, port) => new m.WebServer(feed, { scope, port, path: '/p', page: 'overlay', version: '1', token: () => token, extra: () => ({ config: m.OBS_DEFAULTS }) })
@@ -132,4 +132,28 @@ test('pembaruan: urutan versi dan pemeriksaan rilis', () => {
 
 test('demo di situs memakai mesin bubble yang sama dengan aplikasi (kalau gagal: npm run docs:sync)', () => {
   for (const f of ['feed.js', 'feed.css', 'badges.css']) assert.equal(readFileSync(`docs/overlay/${f}`, 'utf8'), readFileSync(`src/web/${f}`, 'utf8'), f)
+})
+
+test('gift, follow, dan share sampai ke overlay dengan foto dan gambar, hanya dari https', () => {
+  const rows = m.toRows(batch({
+    events: [{ id: 1, kind: 'follow', user: 'a', nick: 'A', avatar: 'https://cdn/a.webp' }],
+    gifts: [{ id: 2, user: 'b', nick: 'B', gift: 'Rose', count: 5, diamonds: 5, avatar: 'https://cdn/b.webp', image: 'http://cdn/rose.png' }]
+  }), () => 'x', 0)
+  assert.deepEqual(rows.map((r) => [r.kind, r.text, r.count, r.avatar, r.image]), [['follow', '', undefined, 'https://cdn/a.webp', undefined], ['gift', 'mengirim Rose', 5, 'https://cdn/b.webp', undefined]])
+})
+
+test('YouTube: gift, gift membership, dan sticker membawa gambar serta foto pengirim', () => {
+  const y = new m.YouTubeService(() => null)
+  const pic = (url) => ({ sources: [{ url: url + '-kecil', width: 24 }, { url, width: 96 }] })
+  const thumb = (url) => [{ url, width: 64 }]
+  const author = { id: 'UC1', name: '@rani', thumbnails: thumb('https://yt/rani') }
+  y.addItem({ type: 'LiveChatTextMessage', author, message: { runs: [{ text: 'halo' }] } })
+  y.addItem({ type: 'GiftMessageView', author_name: { content: '@rani ' }, text: { content: 'sent 100' }, gift_image: pic('https://yt/gift') })
+  y.addItem({ type: 'LiveChatSponsorshipsGiftPurchaseAnnouncement', author_external_channel_id: 'UC2', header: { author_name: { text: '@bagas' }, author_photo: thumb('https://yt/bagas'), primary_text: { runs: [{ text: 'Gifted 5 memberships' }] }, image: thumb('https://yt/member') } })
+  y.addItem({ type: 'LiveChatPaidSticker', author, purchase_amount: 'Rp10.000', sticker: thumb('//yt/sticker') })
+  assert.deepEqual(y.chats.slice(1).map((c) => [c.nick, c.avatar, c.paid.kind, c.paid.amount, c.paid.image]), [
+    ['@rani', 'https://yt/rani', 'gift', '100', 'https://yt/gift'],
+    ['@bagas', 'https://yt/bagas', 'gift', undefined, 'https://yt/member'],
+    ['@rani', 'https://yt/rani', 'sticker', 'Rp10.000', 'https://yt/sticker']
+  ])
 })

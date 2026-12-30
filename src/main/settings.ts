@@ -23,6 +23,7 @@ const defaults: Settings = {
   showJoin: true,
   showFollow: true,
   showShare: true,
+  showGift: true,
   noAnimation: false,
   disableGpu: false,
   clickThrough: false
@@ -73,6 +74,7 @@ export function saveSettings(patch: Partial<Settings>): Settings {
   if (typeof patch.showJoin === 'boolean') next.showJoin = patch.showJoin
   if (typeof patch.showFollow === 'boolean') next.showFollow = patch.showFollow
   if (typeof patch.showShare === 'boolean') next.showShare = patch.showShare
+  if (typeof patch.showGift === 'boolean') next.showGift = patch.showGift
   if (typeof patch.noAnimation === 'boolean') next.noAnimation = patch.noAnimation
   if (typeof patch.disableGpu === 'boolean') next.disableGpu = patch.disableGpu
   if (typeof patch.clickThrough === 'boolean') next.clickThrough = patch.clickThrough

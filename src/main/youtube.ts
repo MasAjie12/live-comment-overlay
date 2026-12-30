@@ -189,7 +189,7 @@ function viewText(x: any): string {
  *   nama di `author_name.content`, ikon gift di `gift_image.sources`.
  * - Tipe gift lain: nama field dicoba satu per satu (belum terverifikasi).
  */
-function giftOf(item: any): { msg: { text: string; parts?: ChatPart[] }; amount?: string } {
+function giftOf(item: any): { msg: { text: string; parts?: ChatPart[] }; amount?: string; image?: string } {
   const cands = [
     item?.message,
     item?.header_primary_text,
@@ -222,15 +222,15 @@ function giftOf(item: any): { msg: { text: string; parts?: ChatPart[] }; amount?
     vm.match(/\d[\d.,]*/)?.[0] ||
     label.match(/(\d[\d.,]*)\s*$/)?.[1] ||
     undefined
-  // Ikon gift (mis. Crystal) ditampilkan sebagai gambar; teks asli hanya ikut bila nominal tidak terbaca
-  const img = emojiImage(item?.gift_image)
-  if (img) {
-    const parts: ChatPart[] = []
-    if (msg.text && !amount) parts.push({ t: 'text', v: `${msg.text} ` })
-    parts.push({ t: 'emoji', url: img, alt: 'gift' })
-    msg = { text: msg.text, parts }
-  }
-  return { msg, amount }
+  // Gambar gift (mis. Crystal), atau gambar pengumuman gift membership
+  return { msg, amount, image: bigImage(item?.gift_image) ?? bigImage(item?.header?.image) ?? bigImage(item?.image) }
+}
+
+/** Gambar gift / sticker: ukuran yang cukup tajam (>= 72px), atau yang terbesar */
+function bigImage(img: any): string | undefined {
+  const list: any[] = [img, img?.thumbnails, img?.sources].find(Array.isArray) ?? []
+  const byWidth = [...list].sort((a, b) => (a?.width ?? 0) - (b?.width ?? 0))
+  return emojiImage([byWidth.find((t) => (t?.width ?? 0) >= 72) ?? byWidth[byWidth.length - 1]])
 }
 
 function avatarOf(author: any): string | undefined {
@@ -340,6 +340,8 @@ export class YouTubeService {
   private stats: Stats = { viewers: 0, totalViewers: 0, likes: 0 }
   private statsDirty = false
   private seen = new Set<string>()
+  /** nama -> foto profil, untuk item gift yang tidak membawa foto */
+  private avatars = new Map<string, string>()
   private debug: DebugInfo = emptyDebug()
 
   // Total penayangan & like YouTube tidak dikirim real time; diambil ulang berkala
@@ -603,7 +605,7 @@ export class YouTubeService {
       msg = readMessage(item.message)
       paid = { kind: 'superchat', amount: str(item.purchase_amount) || undefined }
     } else if (type === 'LiveChatPaidSticker') {
-      paid = { kind: 'sticker', amount: str(item.purchase_amount) || undefined }
+      paid = { kind: 'sticker', amount: str(item.purchase_amount) || undefined, image: bigImage(item.sticker) }
     } else if (type === 'LiveChatMembershipItem') {
       msg = item.header_subtext?.runs?.length ? readMessage(item.header_subtext) : readMessage(item.header_primary_text)
       paid = { kind: 'member' }
@@ -613,18 +615,23 @@ export class YouTubeService {
       this.noteUnknownItem(type, item)
       if (!GIFT_TYPE.test(type)) return
       const g = giftOf(item)
-      if (!g.msg.text && !g.msg.parts && !g.amount) return
+      if (!g.msg.text && !g.msg.parts && !g.amount && !g.image) return
       msg = g.msg
-      paid = { kind: 'gift', amount: g.amount }
+      paid = { kind: 'gift', amount: g.amount, image: g.image }
     }
     if (!msg.text && !msg.parts && !paid) return
     this.sampleEmoji(item.message ?? item.header_subtext)
 
     const a = item.author
-    const nick = str(a?.name) || viewText(item?.author_name) || 'Penonton'
-    const user = str(a?.id) || nick
+    // Gift membership menyimpan nama dan foto pembelinya di `header`
+    const nick = str(a?.name) || viewText(item?.author_name) || viewText(item?.header?.author_name) || 'Penonton'
+    const user = str(a?.id) || str(item?.author_external_channel_id) || nick
+    // Item gift tidak selalu membawa foto; dipakai foto dari komentar orang yang sama
+    const avatar =
+      avatarOf(a) ?? emojiImage(item?.author_photo) ?? emojiImage(item?.author_avatar) ?? emojiImage(item?.header?.author_photo) ?? this.avatars.get(nick)
+    if (avatar && a && (this.avatars.has(nick) || this.avatars.size < 5000)) this.avatars.set(nick, avatar)
     this.markSeen(user)
-    this.chats.push({ id: ++this.seq, platform: 'youtube', user, nick, text: msg.text, parts: msg.parts, avatar: avatarOf(a), paid })
+    this.chats.push({ id: ++this.seq, platform: 'youtube', user, nick, text: msg.text, parts: msg.parts, avatar, paid })
     if (this.chats.length > MAX_PENDING_CHATS) this.chats.splice(0, this.chats.length - MAX_PENDING_CHATS)
   }
 
@@ -785,6 +792,7 @@ export class YouTubeService {
     this.stats = { viewers: 0, totalViewers: 0, likes: 0 }
     this.statsDirty = false
     this.seen = new Set()
+    this.avatars.clear()
     this.debug = emptyDebug()
     this.ytTotal = undefined
     this.peak = 0

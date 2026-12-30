@@ -118,8 +118,10 @@ input, textarea { font: inherit; color: inherit; }
 /* ---------- gift ---------- */
 .gifts { flex: none; display: flex; gap: 6px; margin-top: 8px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
 .gifts::-webkit-scrollbar { display: none; }
-.gift { flex: none; padding: 4px 11px; border-radius: 99px; background: var(--surface); font-size: 12px; white-space: nowrap; }
+.gift { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 5px; border-radius: 99px; background: var(--surface); font-size: 12px; white-space: nowrap; }
 .gift-who { color: var(--muted); }
+.gift .nt-img, .gift .nt-icon { width: 26px; height: 26px; margin: 0; }
+.gift .nt-icon { color: var(--gift); background: none; }
 .gift b { color: var(--gift); font-weight: 700; }
 
 /* ---------- komentar ---------- */
@@ -138,7 +140,6 @@ input, textarea { font: inherit; color: inherit; }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .paid-amt { padding: 0.1em 0.6em; border-radius: 99px; background: #ffbf47; color: #1d1300; font-size: 0.8em; font-weight: 700; }
 .paid-member .paid-amt { background: #63e0a0; color: #03301b; }
-.paid-gift .paid-amt { background: #d9a6ff; color: #2b0a4a; }
 
 .comments-in.bubble .comment + .comment { margin-top: 7px; }
 .bubble .comment-body { padding: 0.45em 0.85em 0.55em; border-radius: 4px 14px 14px 14px; background: var(--surface); }
@@ -149,10 +150,8 @@ input, textarea { font: inherit; color: inherit; }
 .compact .avatar { width: 1.5em; height: 1.5em; font-size: 0.95em; }
 .compact .comment-head { margin-right: 3px; }
 
-/* Follow dan share: satu baris ringan tanpa bubble */
-.comments-in .comment.notice .comment-body { padding: 1px 0; background: none; color: var(--muted); }
-.comment.notice .comment-text { display: inline; }
-.comment.notice .comment-head { font-size: 1em; }
+/* Kartu gift, follow, dan share (gayanya di badges.css) */
+.comment.notice { align-items: center; }
 
 .empty { padding: 22vh 24px 0; text-align: center; color: var(--muted); font-size: 13px; text-wrap: balance; }
 .jump {

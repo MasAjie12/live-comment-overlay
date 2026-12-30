@@ -1,5 +1,8 @@
+import { ICONS } from '../../../web/feed.js'
+
 // Ikon garis 24x24 buatan sendiri, satu gaya di seluruh aplikasi
 const PATHS = {
+  ...ICONS,
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
   minimize: 'M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',

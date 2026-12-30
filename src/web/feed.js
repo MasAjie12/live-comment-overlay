@@ -10,6 +10,13 @@ export const TIKTOK_PATH =
 export const YOUTUBE_PATH =
   'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z'
 
+/** Simbol notifikasi (garis, 24x24), dipakai juga di aplikasi */
+export const ICONS = {
+  gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C10 3 6 3 6 5.5 6 7 9 7 12 7zM12 7c2-4 6-4 6-1.5C18 7 15 7 12 7z',
+  follow: 'M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3.5 20c0-3.6 2.9-6 6.5-6 1.6 0 3 .4 4.1 1.2M18 14v6M15 17h6',
+  share: 'M13 5l8 7-8 7v-4c-5 0-8 1.5-10 5 .5-6 4-10 10-11z'
+}
+
 /** Rona warna (0-359) yang tetap untuk setiap pengguna */
 export function hueOf(key) {
   let h = 0
@@ -28,8 +35,7 @@ export function paidLabel(p) {
   return p.amount || 'Super Chat'
 }
 
-const PILL = { gift: 'Gift', follow: 'Follow', share: 'Share' }
-const EVENT_TEXT = { follow: 'mulai mengikuti', share: 'membagikan live' }
+export const NOTICE_TEXT = { follow: 'mulai mengikuti', share: 'membagikan live' }
 const isHttps = (u) => typeof u === 'string' && u.startsWith('https://')
 
 function el(tag, cls, text) {
@@ -49,10 +55,53 @@ function image(url, cls, alt, onFail) {
   return im
 }
 
-function logo(platform) {
-  const NS = 'http://www.w3.org/2000/svg'
+const NS = 'http://www.w3.org/2000/svg'
+function svgBox() {
   const svg = document.createElementNS(NS, 'svg')
   svg.setAttribute('viewBox', '0 0 24 24')
+  return svg
+}
+
+function icon(name) {
+  const wrap = el('span', 'nt-icon')
+  const svg = svgBox()
+  const p = document.createElementNS(NS, 'path')
+  p.setAttribute('d', ICONS[name])
+  svg.appendChild(p)
+  wrap.appendChild(svg)
+  return wrap
+}
+
+/** Gift, sticker, follow, dan share ditampilkan sebagai kartu notifikasi, bukan bubble komentar */
+function noticeOf(r) {
+  if (r.kind === 'follow' || r.kind === 'share') return { type: r.kind, text: NOTICE_TEXT[r.kind] }
+  if (r.kind === 'gift') return { type: 'gift', text: r.text, image: r.image, n: r.count > 1 ? '×' + r.count : '' }
+  const p = r.paid
+  if (p && (p.kind === 'gift' || p.kind === 'sticker')) {
+    const text = p.kind === 'sticker' ? 'mengirim Super Sticker' : p.amount || !r.text ? 'mengirim gift' : r.text
+    return { type: 'gift', text, image: p.image, n: p.amount || '' }
+  }
+  return null
+}
+
+function buildNotice(r, n, tag) {
+  const box = el('div', 'nt nt-' + n.type)
+  if (n.type !== 'gift') box.appendChild(icon(n.type))
+  if (tag) box.appendChild(tag)
+  const text = el('span', 'nt-text')
+  text.append(el('b', '', r.nick || ''), ' ', el('span', '', n.text))
+  box.appendChild(text)
+  if (n.type === 'gift') {
+    const swap = () => im.replaceWith(icon('gift'))
+    const im = isHttps(n.image) ? image(n.image, 'nt-img', '', swap) : icon('gift')
+    box.appendChild(im)
+    if (n.n) box.appendChild(el('b', 'nt-n', n.n))
+  }
+  return box
+}
+
+function logo(platform) {
+  const svg = svgBox()
   const layers =
     platform === 'youtube'
       ? [[YOUTUBE_PATH, '#ff0033', '']]
@@ -73,7 +122,8 @@ function logo(platform) {
 }
 
 function buildRow(r, cfg, showTag) {
-  const row = el('div', 'o-row k-' + r.kind + (r.paid ? ' paid-' + r.paid.kind : ''))
+  const notice = noticeOf(r)
+  const row = el('div', 'o-row k-' + r.kind + (r.paid ? ' paid paid-' + r.paid.kind : '') + (notice ? ' o-notice o-' + notice.type : ''))
   row.style.setProperty('--hue', String(hueOf(r.user || r.nick || '')))
 
   if (cfg.avatar) {
@@ -84,14 +134,20 @@ function buildRow(r, cfg, showTag) {
     row.appendChild(ava)
   }
 
-  const inner = el('div', 'o-in')
-  const head = el('span', 'o-head')
+  let tag = null
   if (showTag) {
     const text = cfg.tagStyle !== 'logo'
-    const tag = el('span', 'src src-' + r.platform + (text ? '' : ' src-logo'), text ? (r.platform === 'tiktok' ? 'TT' : 'YT') : undefined)
+    tag = el('span', 'src src-' + r.platform + (text ? '' : ' src-logo'), text ? (r.platform === 'tiktok' ? 'TT' : 'YT') : undefined)
     if (!text) tag.appendChild(logo(r.platform))
-    head.appendChild(tag)
   }
+  if (notice) {
+    row.appendChild(buildNotice(r, notice, tag))
+    return row
+  }
+
+  const inner = el('div', 'o-in')
+  const head = el('span', 'o-head')
+  if (tag) head.appendChild(tag)
   if (cfg.badges && r.level) head.appendChild(el('span', 'lv lv-' + levelTier(r.level), String(r.level)))
   if (cfg.badges && r.team) {
     const team = el('span', 'team team-' + teamTier(r.team))
@@ -99,8 +155,7 @@ function buildRow(r, cfg, showTag) {
     head.appendChild(team)
   }
   head.appendChild(el('span', 'o-name', r.nick || ''))
-  const pill = r.paid ? paidLabel(r.paid) : PILL[r.kind]
-  if (pill) head.appendChild(el('span', 'o-pill', pill))
+  if (r.paid) head.appendChild(el('span', 'o-pill', paidLabel(r.paid)))
   inner.appendChild(head)
 
   const txt = el('span', 'o-txt')
@@ -112,7 +167,7 @@ function buildRow(r, cfg, showTag) {
         txt.appendChild(im)
       }
     }
-  } else txt.textContent = EVENT_TEXT[r.kind] || r.text || ''
+  } else txt.textContent = r.text || ''
   inner.appendChild(txt)
 
   const bub = el('div', 'o-bub')
@@ -143,7 +198,7 @@ export function createFeed(root, cfg, fit = true) {
   let push = null
   let timer = null
 
-  const wanted = (r) => (r.kind === 'gift' ? cfg.gift : r.kind === 'follow' ? cfg.follow : r.kind === 'share' ? cfg.share : true)
+  const wanted = (r) => (r.kind === 'gift' || r.paid?.kind === 'gift' ? cfg.gift : r.kind === 'follow' ? cfg.follow : r.kind === 'share' ? cfg.share : true)
   const tagsOn = () => (cfg.tag === 'auto' ? platforms.size > 1 : cfg.tag === 'on')
   const expired = (r) => cfg.fade > 0 && Date.now() - r.t >= cfg.fade * 1000
 

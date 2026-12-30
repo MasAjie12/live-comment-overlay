@@ -87,25 +87,26 @@ function firstNum(d: any, keys: string[]): number | undefined {
   return undefined
 }
 
+/** URL pertama yang bisa ditampilkan dari objek gambar TikTok. Format HEIC dilewati karena tidak didukung Chromium. */
+function imageUrl(img: any): string | undefined {
+  const usable = (x: unknown): x is string => typeof x === 'string' && /^https?:\/\//i.test(x) && !/\.heic/i.test(x)
+  for (const list of [[img], img?.urlList, img?.urls, img?.url, img?.urlListList]) {
+    const pick = Array.isArray(list) ? list.find(usable) : undefined
+    if (pick) return pick.replace(/^http:/i, 'https:')
+  }
+  return undefined
+}
+
 /**
  * Cari URL foto profil. Pesan terdecode memakai avatarThumb/avatarMedium/avatarLarge
  * (daftar URL di `urlList`), sedangkan format lain memakai profilePicture.
- * Format HEIC dilewati karena tidak bisa ditampilkan Chromium.
  */
 function avatarOf(d: any): string | undefined {
   const u = d?.user ?? d
   const imgs = [u?.avatarThumb, u?.avatarMedium, u?.avatarLarge, u?.profilePicture, d?.profilePicture]
   for (const img of imgs) {
-    if (!img) continue
-    if (typeof img === 'string') {
-      if (/^https?:\/\//i.test(img) && !/\.heic/i.test(img)) return img.replace(/^http:/i, 'https:')
-      continue
-    }
-    for (const list of [img.urlList, img.urls, img.url, img.urlListList]) {
-      if (!Array.isArray(list)) continue
-      const pick = list.find((x: unknown) => typeof x === 'string' && /^https?:\/\//i.test(x) && !/\.heic/i.test(x))
-      if (pick) return String(pick).replace(/^http:/i, 'https:')
-    }
+    const url = imageUrl(img)
+    if (url) return url
   }
   const flat = d?.profilePictureUrl
   return typeof flat === 'string' && /^https?:\/\//i.test(flat) ? flat : undefined
@@ -357,7 +358,7 @@ export class TikTokService {
   private statsDirty = false
   private seen = new Set<string>()
   private diag = emptyDiag()
-  private giftMap = new Map<number, { name: string; diamonds: number }>()
+  private giftMap = new Map<number, { name: string; diamonds: number; image?: string }>()
 
   constructor(
     private getWindow: () => BrowserWindow | null,
@@ -592,11 +593,12 @@ export class TikTokService {
       cached?.name ??
       `Gift #${Number.isFinite(giftId) ? giftId : '?'}`
     const per = firstNum(g, ['diamondCount', 'diamond_count']) ?? firstNum(d, ['diamondCount']) ?? cached?.diamonds ?? 0
+    const image = imageUrl(g?.image) ?? imageUrl(g?.icon) ?? imageUrl(g?.giftImage) ?? cached?.image
     // simpan nama untuk pesan berikutnya yang tidak membawa detail gift
     if (Number.isFinite(giftId) && firstString(g, ['name', 'giftName']) && this.giftMap.size < 2000) {
-      this.giftMap.set(giftId, { name, diamonds: per })
+      this.giftMap.set(giftId, { name, diamonds: per, image })
     }
-    this.gifts.push({ id: ++this.seq, user: u.user, nick: u.nick || u.user, gift: name, count, diamonds: per * count })
+    this.gifts.push({ id: ++this.seq, user: u.user, nick: u.nick || u.user, gift: name, count, diamonds: per * count, avatar: u.avatar, image })
     if (this.gifts.length > 30) this.gifts.splice(0, this.gifts.length - 30)
   }
 
@@ -702,7 +704,7 @@ export class TikTokService {
     n[key] = (n[key] ?? 0) + 1
   }
 
-  private pushEvent(kind: EventKind, u: { user: string; nick: string }): void {
+  private pushEvent(kind: EventKind, u: { user: string; nick: string; avatar?: string }): void {
     let nick = u.nick || u.user
     if (!nick) {
       // follow/share tanpa nama tetap ditampilkan; join tanpa nama dilewati
@@ -710,7 +712,7 @@ export class TikTokService {
       nick = 'Seseorang'
     }
     this.bump(kind)
-    this.events.push({ id: ++this.seq, kind, user: u.user, nick })
+    this.events.push({ id: ++this.seq, kind, user: u.user, nick, avatar: u.avatar })
     if (this.events.length > MAX_PENDING_EVENTS) this.events.splice(0, this.events.length - MAX_PENDING_EVENTS)
   }
 

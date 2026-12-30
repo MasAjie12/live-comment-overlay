@@ -16,8 +16,8 @@ untuk TikTok dan [`youtubei.js`](https://github.com/LuanRT/YouTube.js) untuk You
 - TikTok dan YouTube bisa tersambung **bersamaan**. Komentar keduanya tampil dalam satu daftar; penanda sumber
   (TT / YT) muncul otomatis saat dua platform aktif.
 - Statistik per platform: penonton saat ini, total penonton, dan like.
-- TikTok: gift terbaru, badge level gifter, badge team (hati, bila terbaca), notifikasi follow dan share (tampil di daftar chat bersama komentar), serta
-  notifikasi bergabung di bagian bawah.
+- TikTok: gift dengan gambar aslinya, badge level gifter, badge team (hati, bila terbaca), serta notifikasi bergabung di bagian
+  bawah. Gift, follow, dan share tampil sebagai kartu berwarna dengan simbol, sehingga berbeda dari komentar biasa.
 - YouTube: Super Chat, Super Sticker, dan member baru tampil sebagai baris berwarna dengan nominalnya.
 - **Overlay untuk OBS:** komentar, gift, follow, dan share bisa ditampilkan ke penonton lewat Browser Source dengan latar
   transparan. Gaya bubble, animasi, dan posisinya diatur dari aplikasi (lihat bagian *Overlay untuk OBS*).
@@ -144,8 +144,7 @@ membuat kode baru dan memutus HP yang sedang terhubung. WiFi tamu sering memblok
 - "Total" adalah total penayangan dari YouTube (`view_count`). Angka ini dan like diambil ulang tiap 60 detik, sedangkan
   jumlah penonton saat ini diperbarui tiap beberapa detik. YouTube sendiri menaikkan total dalam bongkahan, jadi
   sesekali angkanya tampak diam lalu melompat.
-- Gift YouTube (Jewels / Crystal) yang masuk ke chat tampil sebagai baris ungu dengan ikon gift dan nominalnya, mis.
-  "Gift 100". Animasi gift di atas video tidak ditampilkan. Dukungan ini baru diuji pada satu jenis gift; jika ada
+- Gift YouTube (Jewels / Crystal) yang masuk ke chat tampil sebagai kartu kuning dengan gambar gift dan nominalnya. Animasi gift di atas video tidak ditampilkan. Dukungan ini baru diuji pada satu jenis gift; jika ada
   gift yang tidak muncul, kirim hasil *Diagnostik YouTube* (bagian "tipe item chat").
 - Riwayat chat sebelum terhubung tidak dimuat. Live yang chat-nya dimatikan, privat, atau khusus member tidak bisa dibaca.
 

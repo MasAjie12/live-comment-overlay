@@ -4,6 +4,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'fs'
 import iconPath from '../../build/icon.png?asset'
 import { flushSettings, loadSettings, saveSettings } from './settings'
 import { LINKS, isLinkReady } from '../shared/links'
+import { SAMPLE_GIFT_IMAGE } from '../shared/obs'
 import { TikTokService } from './tiktok'
 import { YouTubeService } from './youtube'
 import { LiveFeed } from './liveFeed'
@@ -127,7 +128,9 @@ function sampleRows(): FeedRow[] {
   const base = { platform: 'tiktok' as const, t: Date.now() }
   return [
     { ...base, id: feed.nextId(), kind: 'chat', nick: 'Rani', user: 'contoh1', text: 'Halo kak, semangat live-nya!', level: 12, team: 8 },
-    { ...base, id: feed.nextId(), kind: 'gift', nick: 'Bagas', user: 'contoh2', text: 'mengirim Rose ×5' },
+    { ...base, id: feed.nextId(), kind: 'gift', nick: 'Bagas', user: 'contoh2', text: 'mengirim Rose', count: 5, image: SAMPLE_GIFT_IMAGE },
+    { ...base, id: feed.nextId(), kind: 'follow', nick: 'Yoga', user: 'contoh4', text: '' },
+    { ...base, id: feed.nextId(), kind: 'share', nick: 'Nadia', user: 'contoh5', text: '' },
     { ...base, id: feed.nextId(), kind: 'chat', nick: 'Dewi Lestari', user: 'contoh3', text: 'Ini contoh komentar yang lebih panjang untuk melihat batas lebar bubble dan cara teksnya turun ke baris berikutnya.', level: 27 }
   ]
 }

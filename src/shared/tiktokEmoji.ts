@@ -7,6 +7,7 @@
  * ("Kode emoji belum dikenal"). Untuk menambah, cukup tambahkan satu baris: nama kode huruf kecil -> emoji.
  */
 export const TIKTOK_EMOJI: Record<string, string> = {
+  thumb: '👍',
   smile: '🙂',
   happy: '😄',
   laugh: '😆',

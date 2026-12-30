@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks'
 import type { FeedRow } from '../../../shared/types'
-import type { Anim, Bubble, ObsConfig } from '../../../shared/obs'
+import { SAMPLE_GIFT_IMAGE, type Anim, type Bubble, type ObsConfig } from '../../../shared/obs'
 import { createFeed, type Feed } from '../../../web/feed.js'
 import type { PageProps } from './SettingsView'
 import { CopyButton, Group, Segment, ServerStatus, Slider, Toggle, usePoll } from './controls'
@@ -27,9 +27,10 @@ const ACCENTS = ['#4f9cff', '#ff5a6a', '#ff8b2b', '#35c98a', '#b06cff', '#ffd23f
 
 const SAMPLES: Omit<FeedRow, 'id' | 't'>[] = [
   { platform: 'tiktok', kind: 'chat', nick: 'Rani', user: 'a1', text: 'Halo kak, semangat live-nya!', level: 12, team: 8 },
-  { platform: 'tiktok', kind: 'gift', nick: 'Bagas', user: 'b7', text: 'mengirim Rose ×5' },
+  { platform: 'tiktok', kind: 'gift', nick: 'Bagas', user: 'b7', text: 'mengirim Rose', count: 5, image: SAMPLE_GIFT_IMAGE },
   { platform: 'tiktok', kind: 'chat', nick: 'Dewi Lestari', user: 'c4', text: 'Ini komentar yang cukup panjang, supaya batas lebar bubble dan jumlah barisnya kelihatan', level: 27 },
-  { platform: 'tiktok', kind: 'follow', nick: 'Yoga', user: 'd2', text: '' }
+  { platform: 'tiktok', kind: 'follow', nick: 'Yoga', user: 'd2', text: '' },
+  { platform: 'tiktok', kind: 'share', nick: 'Nadia', user: 'e5', text: '' }
 ]
 
 /** Memakai kode yang sama dengan halaman OBS, jadi hasilnya sama persis dengan yang tampil di siaran */

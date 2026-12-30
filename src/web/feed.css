@@ -40,9 +40,7 @@
   background: #ffbf47;
   text-shadow: none;
 }
-.k-follow .o-pill { background: #6db8ff; color: #04203d; }
-.k-share .o-pill, .paid-member .o-pill { background: #63e0a0; color: #03301b; }
-.paid-gift .o-pill { background: #d9a6ff; color: #2b0a4a; }
+.paid-member .o-pill { background: #63e0a0; color: #03301b; }
 
 .lco.stacked .o-head { font-size: 0.84em; margin-bottom: 0.1em; }
 .lco.stacked .o-txt { display: block; }
@@ -82,6 +80,14 @@
   box-shadow: 0 0 0.5em rgb(var(--accent) / 0.65), inset 0 0 0.6em rgb(var(--accent) / 0.22);
 }
 
+/* Super Chat dan member baru: bubble bergaris emas, tidak seperti komentar biasa */
+.lco:not(.b-none) .paid .o-bub { outline: 2px solid #ffbf47; outline-offset: -1px; }
+
+/* Kartu notifikasi mengikuti lengkung sudut pilihan, kecuali follow dan share yang selalu berbentuk pil */
+.lco .nt-gift { border-radius: var(--radius, 16px); }
+.o-notice { align-items: center; }
+.b-none .nt { padding: 0; background: none; color: #fff; text-shadow: inherit; }
+
 /* ---------- pilihan animasi masuk ---------- */
 .o-row.enter { animation: var(--ms, 350ms) both; transform-origin: left bottom; }
 .lco.right .o-row.enter { transform-origin: right bottom; }
@@ -92,6 +98,9 @@
 .a-pop .enter { animation-name: o-pop; animation-timing-function: cubic-bezier(0.3, 1.55, 0.5, 1); }
 .a-bounce .enter { animation-name: o-bounce; animation-timing-function: ease-out; }
 .a-flip .enter { animation-name: o-flip; animation-timing-function: cubic-bezier(0.2, 1.2, 0.4, 1); }
+/* Gambar gift membesar sekali, menyusul kartunya */
+.lco:not(.a-none):not(.a-fade) .enter .nt-img { animation: o-gift calc(var(--ms, 350ms) * 1.6) both cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes o-gift { 0%, 25% { transform: scale(0.3) rotate(-18deg); } }
 @keyframes o-fade { from { opacity: 0; } }
 @keyframes o-slide { from { opacity: 0; transform: translateX(-2.5em); } }
 @keyframes o-slide-r { from { opacity: 0; transform: translateX(2.5em); } }

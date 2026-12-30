@@ -74,7 +74,12 @@ export function App() {
         if (e.kind === 'join') {
           if (!s || s.showJoin) joins.push(e)
         } else if (!s || (e.kind === 'follow' ? s.showFollow : s.showShare)) {
-          notices.push({ id: e.id, platform: b.platform, user: e.user, nick: e.nick, text: '', notice: e.kind })
+          notices.push({ id: e.id, platform: b.platform, user: e.user, nick: e.nick, avatar: e.avatar, text: '', notice: e.kind })
+        }
+      }
+      if (!s || s.showGift) {
+        for (const g of b.gifts) {
+          notices.push({ id: g.id, platform: b.platform, user: g.user, nick: g.nick, avatar: g.avatar, text: '', notice: 'gift', gift: { name: g.gift, count: g.count, image: g.image } })
         }
       }
       const incoming = notices.length ? b.chats.concat(notices) : b.chats

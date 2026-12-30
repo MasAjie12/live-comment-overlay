@@ -35,8 +35,8 @@ const SAMPLE = [
   ['tiktok', 'Rani', 'Halo kak, semangat live-nya!', { level: 12, team: 8 }],
   ['youtube', 'Galih Pratama', 'Akhirnya live lagi'],
   ['tiktok', 'Dewi Lestari', 'Senjata yang dipakai apa kak? Damage-nya sakit banget', { level: 27, team: 21 }],
-  ['tiktok', 'Bagas', '', { kind: 'gift', paid: { kind: 'gift' }, text: 'mengirim Rose ×5' }],
-  ['youtube', 'Nadia', 'Salam dari Makassar'],
+  ['tiktok', 'Bagas', '', { kind: 'gift', text: 'mengirim Rose', count: 5 }],
+  ['tiktok', 'Nadia', '', { kind: 'follow' }],
   ['tiktok', 'Sari', 'main bareng dong kak', { level: 41, team: 34 }]
 ]
 SAMPLE.forEach((s, i) => (calm || i < 2 ? say(...s) : setTimeout(() => say(...s), (i - 1) * 1100)))

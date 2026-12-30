@@ -4,6 +4,7 @@ import type { Batch, ChatPart, FeedRow, Platform, Stats, StatusPayload } from '.
 /** Baris terakhir yang disimpan di memori, supaya halaman yang baru dibuka tidak kosong */
 const BUFFER_ROWS = 200
 
+const https = (u: unknown): string | undefined => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : undefined)
 const clip = (s: unknown, n: number): string => String(s ?? '').slice(0, n)
 
 /** Ubah satu batch (TikTok / YouTube) menjadi baris: komentar, gift, follow, share. Join tidak dikirim. */
@@ -22,7 +23,7 @@ export function toRows(b: Batch, nextId: () => string, now: number): FeedRow[] {
       nick: clip(c.nick, 60),
       user: clip(c.user, 80),
       text: clip(c.text, 500),
-      avatar: c.avatar && /^https:\/\//i.test(c.avatar) ? c.avatar : undefined,
+      avatar: https(c.avatar),
       parts: parts?.length ? parts : undefined,
       paid: c.paid,
       level: c.level,
@@ -31,11 +32,21 @@ export function toRows(b: Batch, nextId: () => string, now: number): FeedRow[] {
   }
   for (const e of b.events) {
     if (e.kind === 'join') continue
-    rows.push({ id: nextId(), t: now, platform: b.platform, kind: e.kind, nick: clip(e.nick, 60), user: clip(e.user, 80), text: '' })
+    rows.push({ id: nextId(), t: now, platform: b.platform, kind: e.kind, nick: clip(e.nick, 60), user: clip(e.user, 80), text: '', avatar: https(e.avatar) })
   }
   for (const g of b.gifts) {
-    const text = `mengirim ${clip(g.gift, 60)}${g.count > 1 ? ` ×${g.count}` : ''}`
-    rows.push({ id: nextId(), t: now, platform: b.platform, kind: 'gift', nick: clip(g.nick, 60), user: clip(g.user, 80), text })
+    rows.push({
+      id: nextId(),
+      t: now,
+      platform: b.platform,
+      kind: 'gift',
+      nick: clip(g.nick, 60),
+      user: clip(g.user, 80),
+      text: `mengirim ${clip(g.gift, 60)}`,
+      count: g.count,
+      avatar: https(g.avatar),
+      image: https(g.image)
+    })
   }
   return rows
 }
