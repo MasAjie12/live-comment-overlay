@@ -1,4 +1,4 @@
-:root { --bg: #15171c; --surface: #1e2128; --line: #2c3039; --text: #f1f3f7; --muted: #9aa3b2; --accent: #4f9cff; }
+:root { color-scheme: dark; --bg: #15171c; --surface: #1e2128; --line: #2c3039; --text: #f1f3f7; --muted: #9aa3b2; --accent: #4f9cff; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
@@ -41,3 +41,22 @@ header { flex: none; padding: calc(env(safe-area-inset-top) + 10px) 14px 10px; b
   background: var(--accent); color: #06182e; font-weight: 600;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
 }
+
+/* ---------- dock OBS: lebih rapat, dengan tombol sematkan ---------- */
+.dock { font-size: 13px; }
+.dock header { padding: 6px 10px; }
+.dock .source { min-height: 22px; }
+.dock .tools { flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.dock .tools button { min-height: 26px; padding: 0 9px; cursor: pointer; }
+.dock #scroll { padding: 10px; scrollbar-gutter: stable; }
+.dock .lco-pin { max-height: 40vh; overflow-y: auto; top: -10px; margin: -10px -10px 0; padding: 10px 10px 8px; }
+.dock #jump { min-height: 34px; cursor: pointer; }
+.dock .o-row { position: relative; width: 100%; }
+.dock .lco-pin .o-row { padding-right: 34px; }
+.pin-btn {
+  position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 28px; height: 28px;
+  border-radius: 8px; background: var(--line); opacity: 0; cursor: pointer;
+}
+.pin-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.o-row:hover .pin-btn, .pin-btn:focus-visible, .pin-btn.on { opacity: 1; }
+.pin-btn:hover, .pin-btn.on { background: #4f9cff; color: #06182e; }

@@ -134,7 +134,7 @@ input, textarea { font: inherit; color: inherit; }
 
 /* ---------- komentar ---------- */
 .comments-wrap { position: relative; flex: 1; min-height: 0; margin-top: 8px; }
-.comments { height: 100%; overflow-y: auto; user-select: text; }
+.comments { height: 100%; overflow-y: auto; scrollbar-gutter: stable; user-select: text; }
 .comments-in { padding: 4px 12px 12px; font-size: var(--fs); line-height: 1.42; }
 .comment { display: flex; align-items: flex-start; gap: 8px; }
 .comment-body { min-width: 0; overflow-wrap: anywhere; }

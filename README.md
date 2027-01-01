@@ -122,6 +122,18 @@ Catatan:
 - Port bawaan 38457; jika terpakai, aplikasi mencoba port berikutnya (URL di Pengaturan selalu yang terbaru).
 - Setelah OBS dimuat ulang, beberapa komentar terakhir tampil kembali (aplikasi menyimpan 200 baris terakhir di memori).
 
+## Dock di OBS
+
+Supaya komentar bisa dibaca langsung di jendela OBS, tanpa terlihat penonton:
+
+1. Buka *Pengaturan > Dock OBS*, nyalakan **Aktifkan dock**, lalu klik **Salin alamat dock**.
+2. Di OBS: **Docks, Custom Browser Docks**, isi nama bebas, tempel alamat tadi di kolom URL, lalu klik **Apply**.
+3. Seret jendela yang muncul ke sisi OBS yang kamu mau.
+
+Sorot komentar di dock lalu klik ikon pin untuk menyematkannya di aplikasi, overlay, dan halaman HP. Buka aplikasi sebelum
+OBS; aplikasi boleh di-minimize, tetapi jangan ditutup. Dock hanya bisa dibuka dari komputer ini dan punya kode sendiri
+(port bawaan 38468).
+
 ## Pantau lewat HP
 
 1. Sambungkan HP dan komputer ke WiFi yang sama.

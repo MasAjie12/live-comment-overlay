@@ -166,7 +166,7 @@ export function CommentList({ chats, pinned, onPin, settings, showSource, empty 
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 24
     // Berhenti mengikuti hanya bila pengguna benar-benar menggulir ke atas, bukan karena isi bertambah tinggi
     if (atBottom) stick.current = true
-    else if (el.scrollTop < lastTop.current - 2) stick.current = false
+    else if (!hold.current && el.scrollTop < lastTop.current - 2) stick.current = false
     lastTop.current = el.scrollTop
     if (away === stick.current) {
       const last = chats[chats.length - 1]
@@ -228,6 +228,9 @@ export function CommentList({ chats, pinned, onPin, settings, showSource, empty 
           onScroll={onScroll}
           onMouseOver={(e) => setHold(!!(e.target as Element).closest('.pin-btn'))}
           onMouseLeave={() => setHold(false)}
+          onWheel={(e) => {
+            if (e.deltaY < 0) hold.current = false
+          }}
         >
           <div class={`comments-in ${settings.chatStyle}`} ref={inner}>
             {chats.length ? (

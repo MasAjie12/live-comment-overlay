@@ -105,6 +105,17 @@ Notes:
 - Default port 38457; if it is in use the app tries the next ones (the URL in Settings is always the current one).
 - After OBS reloads the source, the last few comments appear again (the app keeps the last 200 rows in memory).
 
+## OBS dock
+
+To read comments inside the OBS window, hidden from your viewers:
+
+1. Open *Pengaturan > Dock OBS*, turn on **Aktifkan dock**, then click **Salin alamat dock** (copy dock address).
+2. In OBS: **Docks, Custom Browser Docks**, enter any name, paste the address in the URL column, and click **Apply**.
+3. Drag the new window to any side of OBS.
+
+Hover a comment in the dock and click the pin icon to pin it in the app, the overlay, and the phone page. Open the app before
+OBS; you can minimize it, but do not close it. The dock only opens on this computer and has its own code (default port 38468).
+
 ## Phone monitor
 
 1. Connect the phone and the computer to the same WiFi.

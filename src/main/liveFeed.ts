@@ -18,6 +18,7 @@ export function toRows(b: Batch, nextId: () => string, now: number, no?: number)
       .map((p): ChatPart => (p.t === 'text' ? { t: 'text', v: clip(p.v, 500) } : { t: 'emoji', url: p.url, alt: clip(p.alt, 40) }))
     rows.push({
       id: nextId(),
+      cid: c.id,
       t: now,
       platform: c.platform,
       kind: 'chat',
@@ -118,6 +119,15 @@ export class LiveFeed {
       ? toRows({ source: c.source ?? '', platform: c.platform, chats: [c], gifts: [], events: [] }, () => this.nextId(), Date.now(), c.no)[0]
       : null
     this.emit('pin', this.pin)
+  }
+
+  /** Sematkan baris yang masih tersimpan (dari dock OBS). null = lepas. false bila barisnya sudah tidak ada. */
+  pinRow(id: string | null): boolean {
+    const row = id ? this.rows.find((r) => r.id === id && r.kind === 'chat') : null
+    if (row === undefined) return false
+    this.pin = row
+    this.emit('pin', row)
+    return true
   }
 
   private push(rows: FeedRow[]): void {

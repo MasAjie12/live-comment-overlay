@@ -2,6 +2,7 @@ import type { JSX } from 'preact'
 import type { Settings, UpdateState } from '../../../shared/types'
 import { Icon, type IconName } from '../components/Icon'
 import { AppearancePage, CommentsPage, ConnectionPage, PerformancePage, WindowPage } from './AppPages'
+import { DockPage } from './DockPage'
 import { ObsPage } from './ObsPage'
 import { MobilePage } from './MobilePage'
 import { AboutPage, DiagnosticsPage, UpdatePage } from './SystemPages'
@@ -12,7 +13,7 @@ export interface PageProps {
   update: UpdateState | null
 }
 
-export type PageId = 'look' | 'comments' | 'window' | 'obs' | 'mobile' | 'connection' | 'performance' | 'update' | 'diag' | 'about'
+export type PageId = 'look' | 'comments' | 'window' | 'obs' | 'dock' | 'mobile' | 'connection' | 'performance' | 'update' | 'diag' | 'about'
 
 interface Page {
   id: PageId
@@ -36,6 +37,7 @@ const GROUPS: { title: string; pages: Page[] }[] = [
     title: 'Siaran',
     pages: [
       { id: 'obs', icon: 'obs', title: 'Overlay OBS', sum: ({ settings: s }) => (s.overlayEnabled ? 'Aktif' : 'Tampilkan komentar ke penonton'), view: ObsPage },
+      { id: 'dock', icon: 'window', title: 'Dock OBS', sum: ({ settings: s }) => (s.dockEnabled ? 'Aktif' : 'Baca dan sematkan komentar di jendela OBS'), view: DockPage },
       { id: 'mobile', icon: 'phone', title: 'Pantau lewat HP', sum: ({ settings: s }) => (s.mobileEnabled ? 'Aktif' : 'Baca komentar dari HP'), view: MobilePage }
     ]
   },

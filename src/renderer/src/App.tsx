@@ -110,7 +110,7 @@ export function App() {
     const offStatus = window.overlay.onStatus((s) => {
       patchLive(s.source, { state: s.state, message: s.message, title: s.title, ...(s.username ? { username: s.username } : null) })
     })
-    const offPin = window.overlay.onUnpin(() => setPinned(null))
+    const offPin = window.overlay.onPin(setPinned)
     const offCT = window.overlay.onClickThrough(setClickThrough)
     void window.overlay.getUpdate().then(setUpdate)
     const offUp = window.overlay.onUpdate(setUpdate)
@@ -144,11 +144,6 @@ export function App() {
     void window.overlay.setSettings(patch).then((s) => {
       if (--pending.current === 0) setSettings(s)
     })
-  }, [])
-
-  const pin = useCallback((c: ChatItem | null) => {
-    setPinned(c)
-    void window.overlay.pinComment(c)
   }, [])
 
   const connect = useCallback((id: string, input: string) => {
@@ -230,7 +225,7 @@ export function App() {
         <CommentList
           chats={chats}
           pinned={pinned}
-          onPin={pin}
+          onPin={window.overlay.pinComment}
           settings={settings}
           showSource={showSource}
           empty={active.length ? 'Menunggu komentar pertama…' : 'Isi akun yang sedang live di atas, lalu klik Hubungkan.'}

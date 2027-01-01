@@ -99,6 +99,29 @@ test('sematan sampai ke halaman yang terbuka dan yang baru dibuka, lalu lepas sa
   b.close()
 })
 
+test('dock: hanya dock dengan kode yang benar yang boleh menyematkan', async () => {
+  const f = new m.LiveFeed()
+  const d = new m.WebServer(f, { scope: 'local', port: 39530, path: '/dock', page: 'dock', version: '1', token: () => token, pin: (id) => f.pinRow(id) })
+  await d.apply(true)
+  m.publishBatch(batch({ chats: [chat(7, 'dari dock')], gifts: [{ id: 8, user: 'b', nick: 'B', gift: 'Rose', count: 1, diamonds: 1 }] }))
+  const at = new URL(d.status().urls[0]).origin
+  const post = async (q, o = at, path = '/pin') => (await fetch(`${o}${path}?${q}`, { method: 'POST' })).status
+  const [row, gift] = f.rows
+  assert.equal(await post(`token=salah&id=${row.id}`), 403)
+  assert.equal(await post(`token=${token}&id=${row.id}`, base), 405)
+  assert.equal(await post(`token=${token}`, at, '/dock'), 404)
+  assert.equal(await post(`token=${token}&id=${gift.id}`), 404)
+  assert.equal(f.pin, null)
+  assert.equal(await post(`token=${token}&id=${row.id}`), 200)
+  assert.deepEqual([f.pin.text, f.pin.cid], ['dari dock', 7])
+  assert.equal(await post(`token=${token}&id=hilang`), 404)
+  assert.ok(f.pin)
+  assert.equal(await post(`token=${token}`), 200)
+  assert.equal(f.pin, null)
+  assert.match(await (await fetch(`${at}/dock?token=${token}`)).text(), /<body class="dock">/)
+  d.dispose()
+})
+
 test('nomor baris berbeda setelah aplikasi dibuka ulang', async () => {
   await wait()
   assert.notEqual(new m.LiveFeed().nextId(), feed.nextId())

@@ -32,17 +32,22 @@ const ASSETS: Record<string, string> = {
 
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src https: data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
 
+/** Dock OBS memakai halaman HP, ditambah tombol sematkan */
+const PAGES = { overlay: overlayHtml, mobile: mobileHtml, dock: mobileHtml.replace('<body>', '<body class="dock">') }
+
 export interface WebServerOptions {
   /** 'local' = hanya komputer ini (OBS). 'lan' = perangkat di jaringan lokal (HP) */
   scope: 'local' | 'lan'
   /** Port pilihan; jika terpakai program lain dicoba port berikutnya */
   port: number
   path: string
-  page: 'overlay' | 'mobile'
+  page: 'overlay' | 'mobile' | 'dock'
   version: string
   token(): string
   /** data tambahan untuk halaman saat pertama tersambung */
   extra?(): Record<string, unknown>
+  /** Hanya dock: sematkan baris dengan id ini, null = lepas */
+  pin?(id: string | null): boolean
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -75,8 +80,9 @@ export function lanAddresses(nets = networkInterfaces()): string[] {
 }
 
 /**
- * Server kecil untuk halaman overlay OBS atau halaman HP. Setiap halaman butuh kode acak di alamatnya. Data dikirim
- * lewat Server-Sent Events, jadi tidak perlu library tambahan, dan halaman tidak bisa mengirim perintah ke aplikasi.
+ * Server kecil untuk halaman overlay OBS, dock OBS, atau halaman HP. Setiap halaman butuh kode acak di alamatnya. Data dikirim
+ * lewat Server-Sent Events, jadi tidak perlu library tambahan. Halaman tidak bisa mengirim perintah ke
+ * aplikasi, kecuali dock yang boleh menyematkan komentar.
  */
 export class WebServer {
   private server: Server | null = null
@@ -208,13 +214,20 @@ export class WebServer {
 
   private handle(req: IncomingMessage, res: ServerResponse): void {
     if (!this.allowed(req)) return this.send(res, 403, 'text/plain', 'Forbidden')
-    if (req.method !== 'GET') return this.send(res, 405, 'text/plain', 'Method not allowed')
+    const pinning = req.method === 'POST' && !!this.opts.pin
+    if (req.method !== 'GET' && !pinning) return this.send(res, 405, 'text/plain', 'Method not allowed')
 
     let url: URL
     try {
       url = new URL(req.url ?? '/', 'http://localhost')
     } catch {
       return this.send(res, 400, 'text/plain', 'Bad request')
+    }
+
+    if (pinning) {
+      if (url.pathname !== '/pin') return this.send(res, 404, 'text/plain', 'Not found')
+      if (!safeEqual(url.searchParams.get('token') ?? '', this.opts.token())) return this.send(res, 403, 'text/plain', 'Forbidden')
+      return this.opts.pin!(url.searchParams.get('id')) ? this.send(res, 200, 'text/plain', 'OK') : this.send(res, 404, 'text/plain', 'Not found')
     }
 
     // CSS dan JS tidak memuat data apa pun, jadi tidak butuh kode
@@ -228,7 +241,7 @@ export class WebServer {
       return this.send(res, 403, 'text/plain', 'Kode di alamat ini salah atau sudah diganti. Ambil alamat terbaru dari Pengaturan aplikasi.')
     }
     if (url.pathname === this.opts.path) {
-      return this.send(res, 200, 'text/html', this.opts.page === 'overlay' ? overlayHtml : mobileHtml)
+      return this.send(res, 200, 'text/html', PAGES[this.opts.page])
     }
 
     if (this.clients.size >= MAX_CLIENTS) return this.send(res, 503, 'text/plain', 'Terlalu banyak halaman terbuka.')

@@ -19,4 +19,4 @@ export interface Feed {
   setConfig(cfg: ObsConfig): void
   destroy(): void
 }
-export function createFeed(root: HTMLElement, cfg: ObsConfig, fit?: boolean): Feed
+export function createFeed(root: HTMLElement, cfg: ObsConfig, fit?: boolean, decorate?: (row: HTMLElement, r: FeedRow) => void): Feed

@@ -97,9 +97,8 @@ const toWindow = (channel: string, data: unknown): void => {
 }
 onBatch((b) => toWindow('live:batch', { ...b, no: feed.no(b.source) }))
 onStatus((s) => toWindow('live:status', s))
-// Sematan juga dilepas dari sini saat live asalnya diganti, jadi jendela perlu diberi tahu
-feed.subscribe((name, data) => {
-  if (name === 'pin' && !data) toWindow('live:unpin', null)
+feed.subscribe((name) => {
+  if (name === 'pin') toWindow('live:pin', feed.pin && { ...feed.pin, id: feed.pin.cid })
 })
 const overlay = new WebServer(feed, {
   scope: 'local',
@@ -109,6 +108,15 @@ const overlay = new WebServer(feed, {
   version: app.getVersion(),
   token: () => loadSettings().overlayToken ?? '',
   extra: () => ({ config: loadSettings().obs })
+})
+const dock = new WebServer(feed, {
+  scope: 'local',
+  port: 38468,
+  path: '/dock',
+  page: 'dock',
+  version: app.getVersion(),
+  token: () => loadSettings().dockToken ?? '',
+  pin: (id) => feed.pinRow(id)
 })
 const mobile = new WebServer(feed, {
   scope: 'lan',
@@ -126,6 +134,7 @@ const BG = { dark: '#15171c', light: '#f3f5f9' } as const
 function ensureTokens(): void {
   const s = loadSettings()
   if (!s.overlayToken) saveSettings({ overlayToken: newToken() })
+  if (!s.dockToken) saveSettings({ dockToken: newToken() })
   if (!s.mobileToken) saveSettings({ mobileToken: newShortToken() })
 }
 
@@ -267,6 +276,7 @@ function registerIpc(): void {
     if (patch && 'theme' in patch) win?.setBackgroundColor(BG[next.theme])
     if (patch && 'obs' in patch) feed.emit('config', next.obs)
     if (patch && 'overlayEnabled' in patch) await overlay.apply(next.overlayEnabled)
+    if (patch && 'dockEnabled' in patch) await dock.apply(next.dockEnabled)
     if (patch && 'mobileEnabled' in patch) await mobile.apply(next.mobileEnabled)
     return loadSettings()
   })
@@ -275,6 +285,7 @@ function registerIpc(): void {
     // Satu per satu, supaya animasi masuknya terlihat seperti komentar sungguhan
     sampleRows().forEach((row, i) => setTimeout(() => overlay.sendRows([{ ...row, t: Date.now() }]), i * 700))
   })
+  ipcMain.handle('dock:info', () => dock.status())
   ipcMain.handle('mobile:info', () => mobile.status())
   ipcMain.handle('mobile:reset', () => {
     saveSettings({ mobileToken: newShortToken() })
@@ -340,6 +351,7 @@ app.whenReady().then(() => {
   // Server overlay OBS dan halaman HP: hanya jalan bila diaktifkan di Pengaturan
   ensureTokens()
   if (loadSettings().overlayEnabled) void overlay.apply(true).catch((e) => logError('overlay', e))
+  if (loadSettings().dockEnabled) void dock.apply(true).catch((e) => logError('dock', e))
   if (loadSettings().mobileEnabled) void mobile.apply(true).catch((e) => logError('mobile', e))
 
   powerMonitor.on('resume', () => sources.onResume())
@@ -354,6 +366,7 @@ app.on('before-quit', () => {
   flushSettings()
   sources.dispose()
   overlay.dispose()
+  dock.dispose()
   mobile.dispose()
   globalShortcut.unregisterAll()
 })

@@ -180,6 +180,10 @@ export interface Settings {
   overlayToken?: string
   /** Tampilan overlay OBS (diatur dari Pengaturan, langsung berlaku di OBS) */
   obs: ObsConfig
+  /** Aktifkan halaman dock untuk dipasang di jendela OBS */
+  dockEnabled: boolean
+  /** Kode acak untuk alamat dock (dibuat otomatis oleh aplikasi) */
+  dockToken?: string
   /** Aktifkan halaman pemantau untuk HP di jaringan WiFi yang sama */
   mobileEnabled: boolean
   /** Kode acak untuk alamat halaman HP (dibuat otomatis oleh aplikasi) */
@@ -233,7 +237,8 @@ export interface OverlayApi {
   disconnect(id: string): Promise<void>
   /** Sematkan komentar di aplikasi, overlay OBS, dan halaman HP. null = lepas */
   pinComment(c: ChatItem | null): Promise<void>
-  onUnpin(cb: () => void): () => void
+  /** Sematan berubah, dari aplikasi ini, dari dock OBS, atau karena live asalnya diganti */
+  onPin(cb: (c: ChatItem | null) => void): () => void
   getMemory(): Promise<number>
   getDiag(): Promise<SourceDiag[]>
   /** Laporan diagnostik YouTube (teks) untuk mencari field total penonton */
@@ -241,6 +246,7 @@ export interface OverlayApi {
   /** Laporan diagnostik Twitch dan Kick (teks) */
   getChatReport(): Promise<string>
   getOverlayInfo(): Promise<ServerInfo>
+  getDockInfo(): Promise<ServerInfo>
   getMobileInfo(): Promise<ServerInfo>
   /** Kirim beberapa komentar contoh ke overlay OBS */
   testOverlay(): Promise<void>
@@ -265,6 +271,8 @@ export interface OverlayApi {
 /** Satu baris yang dikirim ke halaman overlay OBS dan halaman HP */
 export interface FeedRow {
   id: string
+  /** Hanya komentar: ChatItem.id, untuk mengenali komentar yang sama di aplikasi dan di sematan */
+  cid?: number
   /** waktu baris dibuat (ms); dipakai halaman untuk menghitung "hilang otomatis" */
   t: number
   platform: Platform

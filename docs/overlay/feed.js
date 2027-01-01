@@ -211,9 +211,10 @@ function accentVars(hex) {
 /**
  * @param root elemen pembungkus
  * @param cfg  ObsConfig (lihat src/shared/obs.ts)
+ * @param decorate dipanggil untuk setiap baris yang dibuat (elemen, data), mis. untuk menambah tombol
  * @param fit  buang komentar lama yang tidak muat, supaya tidak ada yang tampil terpotong. Matikan bila daftarnya bisa digulir.
  */
-export function createFeed(root, cfg, fit = true) {
+export function createFeed(root, cfg, fit = true, decorate) {
   const list = el('div', 'lco-list')
   root.appendChild(list)
   let items = [] // { r, el }
@@ -230,6 +231,12 @@ export function createFeed(root, cfg, fit = true) {
   const tagsOn = () => (cfg.tag === 'auto' ? origins.size > 1 : cfg.tag === 'on')
   const expired = (r) => cfg.fade > 0 && Date.now() - r.t >= cfg.fade * 1000
 
+  function build(r, tags) {
+    const row = buildRow(r, cfg, tags)
+    decorate?.(row, r)
+    return row
+  }
+
   function drop(item) {
     if (cfg.anim === 'none') return item.el.remove()
     item.el.classList.add('out')
@@ -240,7 +247,7 @@ export function createFeed(root, cfg, fit = true) {
     pinBox?.remove()
     pinBox = null
     if (!pin || !cfg.pin) return
-    const row = buildRow(pin, cfg, tagsOn())
+    const row = build(pin, tagsOn())
     row.classList.add('o-pin')
     row.querySelector('.o-head')?.prepend(icon('pin'))
     if (animate && cfg.anim !== 'none') row.classList.add('enter')
@@ -260,7 +267,7 @@ export function createFeed(root, cfg, fit = true) {
     list.replaceChildren()
     const tags = tagsOn()
     for (const it of items) {
-      it.el = buildRow(it.r, cfg, tags)
+      it.el = build(it.r, tags)
       list.appendChild(it.el)
     }
   }
@@ -332,7 +339,7 @@ export function createFeed(root, cfg, fit = true) {
     const move = animate && cfg.anim !== 'none'
     const frag = document.createDocumentFragment()
     for (const it of fresh) {
-      it.el = buildRow(it.r, cfg, tags)
+      it.el = build(it.r, tags)
       if (move) it.el.classList.add('enter')
       frag.appendChild(it.el)
     }

@@ -21,6 +21,7 @@ const defaults: Settings = {
   sourceStyle: 'logo',
   overlayEnabled: false,
   obs: OBS_DEFAULTS,
+  dockEnabled: false,
   mobileEnabled: false,
   autoCheckUpdate: true,
   showJoin: true,
@@ -73,6 +74,8 @@ export function saveSettings(patch: Partial<Settings>): Settings {
   if (typeof patch.overlayEnabled === 'boolean') next.overlayEnabled = patch.overlayEnabled
   if (typeof patch.overlayToken === 'string' && /^[0-9a-f]{32}$/.test(patch.overlayToken)) next.overlayToken = patch.overlayToken
   if (patch.obs) next.obs = cleanObs(patch.obs, cur.obs)
+  if (typeof patch.dockEnabled === 'boolean') next.dockEnabled = patch.dockEnabled
+  if (typeof patch.dockToken === 'string' && /^[0-9a-f]{32}$/.test(patch.dockToken)) next.dockToken = patch.dockToken
   if (typeof patch.mobileEnabled === 'boolean') next.mobileEnabled = patch.mobileEnabled
   if (typeof patch.mobileToken === 'string' && /^[a-z0-9]{10}$/.test(patch.mobileToken)) next.mobileToken = patch.mobileToken
   if (typeof patch.autoCheckUpdate === 'boolean') next.autoCheckUpdate = patch.autoCheckUpdate

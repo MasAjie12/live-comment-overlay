@@ -1,4 +1,4 @@
-import { PLATFORM, createFeed } from './feed.js'
+import { ICONS, PLATFORM, createFeed } from './feed.js'
 import { openStream } from './stream.js'
 
 const $ = (id) => document.getElementById(id)
@@ -13,10 +13,40 @@ const nf = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFraction
 let size = Number(localStorage.getItem('size')) || 16
 const config = () => ({
   bubble: 'dark', accent: '#4f9cff', opacity: 100, radius: 14, maxWidth: 100, clamp: 0, anim: 'none', animMs: 0,
-  size, gap: 8, lines: 300, fade: 0, align: 'top', side: 'left', layout: 'stacked', avatar: true, badges: true,
+  size, gap: 8, lines: 200, fade: 0, align: 'top', side: 'left', layout: 'stacked', avatar: true, badges: true,
   tag: 'auto', tagStyle: 'logo', gift: true, follow: true, share: true, pin: true
 })
-const feed = createFeed(root, config(), false)
+
+/** Dock OBS: halaman yang sama, ditambah tombol sematkan di setiap komentar */
+const dock = document.body.classList.contains('dock')
+const keyOf = (r) => (r ? r.source + '-' + r.cid : '')
+let pinned = ''
+/** Kursor di tombol sematkan: daftar ditahan supaya tombolnya tidak bergeser saat akan diklik */
+let hold = false
+
+function markPin(btn) {
+  const on = btn.dataset.key === pinned
+  btn.classList.toggle('on', on)
+  btn.title = on ? 'Lepas sematan' : 'Sematkan komentar'
+  btn.setAttribute('aria-label', btn.title)
+}
+
+function pinButton(row, r) {
+  if (r.kind !== 'chat' || row.classList.contains('o-notice')) return
+  const btn = document.createElement('button')
+  btn.className = 'pin-btn'
+  btn.dataset.key = keyOf(r)
+  btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.pin}"/></svg>`
+  btn.addEventListener('click', () => {
+    const q = new URLSearchParams({ token: new URLSearchParams(location.search).get('token') || '' })
+    if (btn.dataset.key !== pinned) q.set('id', r.id)
+    fetch('/pin?' + q, { method: 'POST' }).catch(() => {})
+  })
+  markPin(btn)
+  row.appendChild(btn)
+}
+
+const feed = createFeed(root, config(), false, dock ? pinButton : undefined)
 const state = { status: [], stats: {} }
 let stick = true
 let lastTop = 0
@@ -33,17 +63,30 @@ box.addEventListener('scroll', () => {
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40
   if (atBottom) {
     if (!stick) toBottom()
-  } else if (box.scrollTop < lastTop - 2) stick = false
+  } else if (!hold && box.scrollTop < lastTop - 2) stick = false
   lastTop = box.scrollTop
 }, { passive: true })
+function setHold(on) {
+  if (hold === on) return
+  hold = on
+  if (!on && stick) toBottom()
+}
+if (dock) {
+  box.addEventListener('mouseover', (e) => setHold(!!e.target.closest('.pin-btn')))
+  box.addEventListener('mouseleave', () => setHold(false))
+  box.addEventListener('wheel', (e) => {
+    if (e.deltaY < 0) hold = false
+  }, { passive: true })
+}
 $('jump').addEventListener('click', toBottom)
-new ResizeObserver(() => stick && toBottom()).observe(root)
-new ResizeObserver(() => stick && toBottom()).observe(box)
+const follow = () => stick && !hold && toBottom()
+new ResizeObserver(follow).observe(root)
+new ResizeObserver(follow).observe(box)
 
 function add(rows, animate) {
   const n = feed.add(rows, animate)
   $('empty').hidden = !!root.querySelector('.o-row')
-  if (stick) toBottom()
+  if (stick) follow()
   else if (n) {
     unread += n
     $('jump').textContent = `${unread} pesan baru`
@@ -52,9 +95,18 @@ function add(rows, animate) {
 }
 
 function setPin(row) {
+  pinned = keyOf(row)
+  // Bilah sematan menggeser daftar. Geser balik, supaya klik kedua tidak kena komentar lain.
+  const top = () => root.querySelector('.lco-list').getBoundingClientRect().top
+  box.style.overflowAnchor = 'none'
+  const before = top()
   feed.setPin(row, false)
+  box.scrollTop += top() - before
+  lastTop = box.scrollTop
+  box.style.overflowAnchor = ''
+  for (const b of root.querySelectorAll('.pin-btn')) markPin(b)
   $('empty').hidden = !!root.querySelector('.o-row')
-  if (stick) toBottom()
+  follow()
 }
 
 function drawSources() {
